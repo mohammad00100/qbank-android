@@ -499,7 +499,7 @@ class QbankRepository @Inject constructor(
         api.getLearningProgress().data?.items ?: emptyList()
     }
 
-    suspend fun getModuleExams(slug: String): Result<List<ExamSummaryDto>> = runCatching {
+    suspend fun getModuleExams(slug: String): Result<List<ExamItemDto>> = runCatching {
         api.getModuleExams(slug).data?.items ?: emptyList()
     }
 
@@ -526,7 +526,7 @@ class QbankRepository @Inject constructor(
         api.getCertificateDetail(id).data ?: error("Certificate not found")
     }
 
-    suspend fun verifyCertificate(code: String): Result<CertificateDetailDto> = runCatching {
+    suspend fun verifyCertificateDetail(code: String): Result<CertificateDetailDto> = runCatching {
         api.verifyCertificateByCode(code.trim().uppercase()).data ?: error("Invalid certificate code")
     }
 
@@ -556,7 +556,7 @@ class QbankRepository @Inject constructor(
         items.filter { !it.expired && (it.status.equals("in_progress", true) || it.status.equals("active", true)) }
     }
 
-    suspend fun resumeExistingAttempt(attemptId: String): Result<AttemptDetailDto> = runCatching {
+    suspend fun resumeExistingAttempt(attemptId: String): Result<AttemptDto> = runCatching {
         api.getAttempt(attemptId).data ?: error("Unable to resume attempt")
     }
 

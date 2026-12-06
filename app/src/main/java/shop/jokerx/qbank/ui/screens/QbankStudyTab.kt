@@ -97,28 +97,7 @@ fun QbankStudyTab(
         return
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .onPreviewKeyEvent { ev ->
-                if (ev.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
-                val q = attempt.questions.getOrNull(currentIdx) ?: return@onPreviewKeyEvent false
-                when (ev.key) {
-                    Key.One -> { if (q.options.isNotEmpty()) onSelect(q.position, 0); true }
-                    Key.Two -> { if (q.options.size > 1) onSelect(q.position, 1); true }
-                    Key.Three -> { if (q.options.size > 2) onSelect(q.position, 2); true }
-                    Key.Four -> { if (q.options.size > 3) onSelect(q.position, 3); true }
-                    Key.DirectionRight -> { if (currentIdx < attempt.questions.lastIndex) currentIdx++; true }
-                    Key.DirectionLeft -> { if (currentIdx > 0) currentIdx--; true }
-                    Key.F -> {
-                        flaggedPositions = if (flaggedPositions.contains(q.position)) flaggedPositions - q.position else flaggedPositions + q.position
-                        true
-                    }
-                    else -> false
-                }
-            }
-    ) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         TabRow(
             selectedTabIndex = subTab,
             containerColor = MaterialTheme.colorScheme.surface,
@@ -311,8 +290,108 @@ fun QbankStudyTab(
                                 Text("${mod.averageScore.toInt()}%", style = MaterialTheme.typography.labelLarge, color = QbankCobalt)
                             }
                             Spacer(Modifier.height(8.dp))
-                            StudyFocusTimerBar()
-        // V14: Flagged & Unanswered Question Navigator Strip (Full-Bleed)
+                            LinearProgressIndicator(progress = { (mod.averageScore / 100.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)))
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineMetric(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.Start) {
+        Text(value, style = MaterialTheme.typography.headlineSmall)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun StudyFocusTimerBar() {
+    var running by remember { mutableStateOf(false) }
+    var focusSecondsLeft by remember { mutableStateOf(25 * 60) }
+    LaunchedEffect(running) {
+        while (running && focusSecondsLeft > 0) {
+            kotlinx.coroutines.delay(1000L)
+            focusSecondsLeft -= 1
+        }
+        if (focusSecondsLeft == 0) running = false
+    }
+    val mins = focusSecondsLeft / 60
+    val secs = focusSecondsLeft % 60
+    Row(
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = "${stringResource(R.string.focus_timer_label)} %02d:%02d".format(mins, secs),
+            style = MaterialTheme.typography.labelLarge,
+            color = QbankCobalt
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { running = !running }) { Text(if (running) "Pause" else "Focus") }
+            TextButton(onClick = { running = false; focusSecondsLeft = 25 * 60 }) { Text("Reset") }
+        }
+    }
+}
+
+@Composable
+private fun NativeExamRunner(
+    attempt: AttemptDto,
+    selectedAnswers: Map<Int, Int>,
+    onSelect: (Int, Int) -> Unit,
+    onSendFeedback: (Int, String) -> Unit,
+    onSubmit: () -> Unit,
+    onClose: () -> Unit
+) {
+    var currentIdx by remember(attempt.id) { mutableIntStateOf(0) }
+    var flaggedPositions by remember(attempt.id) { mutableStateOf(setOf<Int>()) }
+    var navFilter by remember(attempt.id) { mutableIntStateOf(0) } // 0 = All, 1 = Unanswered, 2 = Flagged
+    var showSubmitConfirm by remember { mutableStateOf(false) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
+    var feedbackText by remember { mutableStateOf("") }
+    val haptic = LocalHapticFeedback.current
+    val letters = listOf("A", "B", "C", "D", "E", "F")
+
+    // Real Server-Synced Countdown Timer (from expires_at ISO timestamp)
+    var remainingSec by remember(attempt.id, attempt.expiresAt) {
+        val exp = runCatching { attempt.expiresAt?.let { Instant.parse(it).epochSecond } }.getOrNull()
+        val now = Instant.now().epochSecond
+        mutableLongStateOf(if (exp != null && exp > now) exp - now else -1L)
+    }
+    LaunchedEffect(attempt.id, remainingSec > 0) {
+        while (remainingSec > 0 && attempt.status != "submitted") {
+            delay(1000L)
+            remainingSec = (remainingSec - 1L).coerceAtLeast(0L)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .onPreviewKeyEvent { ev ->
+                if (ev.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
+                val activeQuestion = attempt.questions.getOrNull(currentIdx) ?: return@onPreviewKeyEvent false
+                when (ev.key) {
+                    Key.One -> { if (activeQuestion.options.isNotEmpty()) onSelect(activeQuestion.position, 0); true }
+                    Key.Two -> { if (activeQuestion.options.size > 1) onSelect(activeQuestion.position, 1); true }
+                    Key.Three -> { if (activeQuestion.options.size > 2) onSelect(activeQuestion.position, 2); true }
+                    Key.Four -> { if (activeQuestion.options.size > 3) onSelect(activeQuestion.position, 3); true }
+                    Key.DirectionRight -> { if (currentIdx < attempt.questions.lastIndex) currentIdx++; true }
+                    Key.DirectionLeft -> { if (currentIdx > 0) currentIdx--; true }
+                    Key.F -> {
+                        flaggedPositions = if (flaggedPositions.contains(activeQuestion.position)) flaggedPositions - activeQuestion.position else flaggedPositions + activeQuestion.position
+                        true
+                    }
+                    else -> false
+                }
+            }
+    ) {
+        StudyFocusTimerBar()
         val filteredIndices = remember(attempt.questions, selectedAnswers, flaggedPositions, navFilter) {
             attempt.questions.indices.filter { idx ->
                 val pos = attempt.questions[idx].position
@@ -359,86 +438,6 @@ fun QbankStudyTab(
                 )
             }
         }
-        LinearProgressIndicator(progress = { (mod.averageScore / 100.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)))
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InlineMetric(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-@Composable
-private fun StudyFocusTimerBar() {
-    var running by remember { mutableStateOf(false) }
-    var focusSecondsLeft by remember { mutableStateOf(25 * 60) }
-    LaunchedEffect(running) {
-        while (running && focusSecondsLeft > 0) {
-            kotlinx.coroutines.delay(1000L)
-            focusSecondsLeft -= 1
-        }
-        if (focusSecondsLeft == 0) running = false
-    }
-    val mins = focusSecondsLeft / 60
-    val secs = focusSecondsLeft % 60
-    Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = "${stringResource(R.string.focus_timer_label)} %02d:%02d".format(mins, secs),
-            style = MaterialTheme.typography.labelLarge,
-            color = QbankCobalt
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { running = !running }) { Text(if (running) "Pause" else "Focus") }
-            TextButton(onClick = { running = false; focusSecondsLeft = 25 * 60 }) { Text("Reset") }
-        }
-    }
-}
-
-private fun NativeExamRunner(
-    attempt: AttemptDto,
-    selectedAnswers: Map<Int, Int>,
-    onSelect: (Int, Int) -> Unit,
-    onSendFeedback: (Int, String) -> Unit,
-    onSubmit: () -> Unit,
-    onClose: () -> Unit
-) {
-    var currentIdx by remember(attempt.id) { mutableIntStateOf(0) }
-    var flaggedPositions by remember(attempt.id) { mutableStateOf(setOf<Int>()) }
-    var navFilter by remember(attempt.id) { mutableIntStateOf(0) } // 0 = All, 1 = Unanswered, 2 = Flagged
-    var showSubmitConfirm by remember { mutableStateOf(false) }
-    var showFeedbackDialog by remember { mutableStateOf(false) }
-    var feedbackText by remember { mutableStateOf("") }
-    val haptic = LocalHapticFeedback.current
-    val letters = listOf("A", "B", "C", "D", "E", "F")
-
-    // Real Server-Synced Countdown Timer (from expires_at ISO timestamp)
-    var remainingSec by remember(attempt.id, attempt.expiresAt) {
-        val exp = runCatching { attempt.expiresAt?.let { Instant.parse(it).epochSecond } }.getOrNull()
-        val now = Instant.now().epochSecond
-        mutableLongStateOf(if (exp != null && exp > now) exp - now else -1L)
-    }
-    LaunchedEffect(attempt.id, remainingSec > 0) {
-        while (remainingSec > 0 && attempt.status != "submitted") {
-            delay(1000L)
-            remainingSec = (remainingSec - 1L).coerceAtLeast(0L)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(attempt.examName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -572,7 +571,7 @@ private fun NativeExamRunner(
             text = { OutlinedTextField(feedbackText, { feedbackText = it }, label = { Text("Describe the technical issue…") }, minLines = 3, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
                 Button(
-                    onClick = { onSendFeedback(q.position, feedbackText); feedbackText = ""; showFeedbackDialog = false },
+                    onClick = { attempt.questions.getOrNull(currentIdx)?.let { onSendFeedback(it.position, feedbackText) }; feedbackText = ""; showFeedbackDialog = false },
                     enabled = feedbackText.isNotBlank()
                 ) { Text("Send") }
             },

@@ -22,7 +22,7 @@ data class LearningProgressListDto(
 
 @Serializable
 data class ModuleExamsListDto(
-    val items: List<ExamSummaryDto> = emptyList()
+    val items: List<ExamItemDto> = emptyList()
 )
 
 // --- V11: Secure Email Verification ---

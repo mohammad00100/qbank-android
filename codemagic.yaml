@@ -17,7 +17,6 @@ workflows:
           if ! command -v gradle >/dev/null 2>&1; then
             curl -sL https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp
-            echo 'export PATH="/tmp/gradle-8.10.2/bin:$PATH"' >> ~/.profile
           fi
       - name: Run Unit Tests & Build APK/AAB
         script: |

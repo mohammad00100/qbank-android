@@ -749,8 +749,8 @@ class MainViewModel @Inject constructor(
     private val _learningProgress = MutableStateFlow<List<LearningProgressItemDto>>(emptyList())
     val learningProgress: StateFlow<List<LearningProgressItemDto>> = _learningProgress.asStateFlow()
 
-    private val _selectedModuleExams = MutableStateFlow<Pair<String, List<ExamSummaryDto>>?>(null)
-    val selectedModuleExams: StateFlow<Pair<String, List<ExamSummaryDto>>?> = _selectedModuleExams.asStateFlow()
+    private val _selectedModuleExams = MutableStateFlow<Pair<String, List<ExamItemDto>>?>(null)
+    val selectedModuleExams: StateFlow<Pair<String, List<ExamItemDto>>?> = _selectedModuleExams.asStateFlow()
 
     private val _activePromotion = MutableStateFlow<PromotionDto?>(null)
     val activePromotion: StateFlow<PromotionDto?> = _activePromotion.asStateFlow()
@@ -802,7 +802,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun checkActivePromotion() {
-        if (!_session.value.isSignedIn) return
+        if (!session.value.isSignedIn) return
         viewModelScope.launch {
             repository.claimHomePromotion()
                 .onSuccess { promo -> if (promo?.show == true) _activePromotion.value = promo }
@@ -827,11 +827,11 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun verifyCertificateCode(code: String) {
+    fun verifyCertificateDetailCode(code: String) {
         if (code.isBlank()) return
         _certificateVerifyError.value = null
         viewModelScope.launch {
-            repository.verifyCertificate(code)
+            repository.verifyCertificateDetail(code)
                 .onSuccess { _activeCertificate.value = it }
                 .onFailure { _certificateVerifyError.value = it.message ?: "Invalid verification code" }
         }
@@ -844,10 +844,9 @@ class MainViewModel @Inject constructor(
 
     fun markSingleNotificationRead(notificationId: String) {
         if (notificationId.isBlank()) return
-        // Optimistic UI update
-        _notifications.update { list -> list.map { if (it.id == notificationId) it.copy(read = true) else it } }
         viewModelScope.launch {
             repository.markNotificationRead(notificationId)
+            refreshNotifications()
         }
     }
 
@@ -893,7 +892,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun loadInProgressAttempts() {
-        if (!_session.value.isSignedIn) return
+        if (!session.value.isSignedIn) return
         viewModelScope.launch {
             repository.getActiveInProgressAttempts().onSuccess { _inProgressAttempts.value = it }
         }

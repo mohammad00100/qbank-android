@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import shop.jokerx.qbank.R
-import shop.jokerx.qbank.data.remote.dto.ExamSummaryDto
+import shop.jokerx.qbank.data.remote.dto.ExamItemDto
 import shop.jokerx.qbank.data.remote.dto.LearningProgressItemDto
 import shop.jokerx.qbank.ui.theme.EmeraldPass
 import shop.jokerx.qbank.ui.theme.QbankCobalt
@@ -31,7 +31,7 @@ import shop.jokerx.qbank.ui.theme.QbankCobalt
 fun LearningProgressSheet(
     isOpen: Boolean,
     items: List<LearningProgressItemDto>,
-    selectedModuleExams: Pair<String, List<ExamSummaryDto>>?,
+    selectedModuleExams: Pair<String, List<ExamItemDto>>?,
     onDismiss: () -> Unit,
     onOpenModuleExams: (slug: String, moduleName: String) -> Unit,
     onClearModuleExams: () -> Unit,
@@ -84,7 +84,7 @@ fun LearningProgressSheet(
                             Column(Modifier.weight(1f)) {
                                 Text(exam.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(2.dp))
-                                Text("${exam.questionCount} Q · ${exam.passMark}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${exam.questionCount} Q · ${exam.passMark ?: 75}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Spacer(Modifier.width(12.dp))
                             Button(

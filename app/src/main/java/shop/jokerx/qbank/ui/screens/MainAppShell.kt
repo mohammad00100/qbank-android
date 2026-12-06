@@ -273,12 +273,14 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                 BottomTab.HOME -> HomeFeedTab(
                     viewModel = viewModel,
                     onOpenComposer = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true },
+                    onEditPost = { editingPost = it },
+                    onOpenLightbox = { lightboxImageUrl = it },
                     onShare = sharePost
                 )
                 BottomTab.SEARCH -> DiscoverTab(viewModel = viewModel, onShare = sharePost)
                 BottomTab.QBANK -> QbankStudyTab(viewModel = viewModel, isSignedIn = session.isSignedIn, onSignInClick = { showLoginDialog = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onOpenModules = { viewModel.loadModulesDirectory(); showModulesSheet = true })
                 BottomTab.ALERTS -> NotificationsTab(viewModel = viewModel)
-                BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onShare = sharePost)
+                BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onEditPost = { editingPost = it }, onOpenLightbox = { lightboxImageUrl = it }, onShare = sharePost)
             }
             }
         }
@@ -333,7 +335,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         onDismiss = { showProgressSheet = false; viewModel.clearSelectedModuleExams() },
         onOpenModuleExams = viewModel::loadModuleExams,
         onClearModuleExams = viewModel::clearSelectedModuleExams,
-        onStartExam = { examId -> viewModel.startExam(examId, "practice") }
+        onStartExam = { examId -> viewModel.startExam(examId) }
     )
 
     CertificateViewerSheet(
@@ -341,7 +343,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         certificate = activeCertificate,
         errorMessage = certificateError,
         onDismiss = { showCertificateSheet = false; viewModel.clearActiveCertificate() },
-        onVerifyCode = viewModel::verifyCertificateCode
+        onVerifyCode = viewModel::verifyCertificateDetailCode
     )
 
     ArticlesArchiveSheet(
@@ -476,7 +478,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeFeedTab(viewModel: MainViewModel, onOpenComposer: () -> Unit, onShare: (PostEntity) -> Unit) {
+private fun HomeFeedTab(viewModel: MainViewModel, onOpenComposer: () -> Unit, onEditPost: (PostEntity) -> Unit, onOpenLightbox: (String) -> Unit, onShare: (PostEntity) -> Unit) {
     val lazyPosts = viewModel.feedFlow.collectAsLazyPagingItems()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val isRefreshing = lazyPosts.loadState.refresh is LoadState.Loading
@@ -518,9 +520,9 @@ private fun HomeFeedTab(viewModel: MainViewModel, onOpenComposer: () -> Unit, on
                     onSave = { viewModel.onSave(post) },
                     onShare = { onShare(post) },
                     isOwnPost = session.isSignedIn && post.authorId == session.userId,
-                    onEdit = { editingPost = post },
+                    onEdit = { onEditPost(post) },
                     onDelete = { viewModel.deleteOwnPost(post) },
-                    onImageClick = { lightboxImageUrl = it },
+                    onImageClick = { onOpenLightbox(it) },
                     onReport = { viewModel.reportPost(post.id, "inappropriate") },
                     onExpandBody = { if (post.type == "article" && post.slug.isNotBlank()) viewModel.openArticle(post.slug) else viewModel.onExpandPost(post) }
                 )
@@ -598,7 +600,7 @@ private fun NotificationsTab(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOpenCompliance: () -> Unit, onEditProfile: () -> Unit, onOpenCertificateVerify: () -> Unit, onShare: (PostEntity) -> Unit) {
+private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOpenCompliance: () -> Unit, onEditProfile: () -> Unit, onOpenCertificateVerify: () -> Unit, onEditPost: (PostEntity) -> Unit, onOpenLightbox: (String) -> Unit, onShare: (PostEntity) -> Unit) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     val saved by viewModel.savedPosts.collectAsStateWithLifecycle()
     val certificates by viewModel.certificates.collectAsStateWithLifecycle()
@@ -824,9 +826,9 @@ private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOp
                     onSave = { viewModel.onSave(post) },
                     onShare = { onShare(post) },
                     isOwnPost = session.isSignedIn && post.authorId == session.userId,
-                    onEdit = { editingPost = post },
+                    onEdit = { onEditPost(post) },
                     onDelete = { viewModel.deleteOwnPost(post) },
-                    onImageClick = { lightboxImageUrl = it },
+                    onImageClick = { onOpenLightbox(it) },
                     onReport = { viewModel.reportPost(post.id, "inappropriate") },
                     onExpandBody = { if (post.type == "article" && post.slug.isNotBlank()) viewModel.openArticle(post.slug) else viewModel.onExpandPost(post) }
                 )

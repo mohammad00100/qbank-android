@@ -159,9 +159,9 @@ private fun FollowMemberRow(member: PublicUserProfileDto, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (member.bio.isNotBlank()) {
+            if (!member.bio.isNullOrBlank()) {
                 Text(
-                    text = member.bio,
+                    text = member.bio.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

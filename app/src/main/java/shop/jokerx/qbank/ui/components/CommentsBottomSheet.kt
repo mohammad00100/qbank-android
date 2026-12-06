@@ -63,7 +63,7 @@ fun CommentsBottomSheet(
             .mapNotNull { it.author }
             .distinctBy { it.id }
             .filter { author ->
-                val handle = (author.username ?: author.name).lowercase()
+                val handle = author.name.replace(" ", "").lowercase()
                 activeMentionQuery.isEmpty() || handle.contains(activeMentionQuery.lowercase()) || author.name.lowercase().contains(activeMentionQuery.lowercase())
             }
             .take(6)
@@ -172,7 +172,7 @@ fun CommentsBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(mentionCandidates, key = { it.id }) { author ->
-                        val handle = author.username ?: author.name.replace(" ", "")
+                        val handle = author.name.replace(" ", "")
                         AssistChip(
                             onClick = {
                                 val lastAt = draft.lastIndexOf('@')
@@ -186,7 +186,7 @@ fun CommentsBottomSheet(
                 }
             }
 
-            state.replyTarget?.let { target ->
+            state.replyingTo?.let { target ->
                 Row(
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)).padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +219,7 @@ fun CommentsBottomSheet(
                             DraftStore.clearCommentDraft(ctx, activePost.id)
                         }
                     },
-                    enabled = draft.isNotBlank() && !state.isSubmitting
+                    enabled = draft.isNotBlank() && !state.isLoading
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send), tint = QbankCobalt)
                 }

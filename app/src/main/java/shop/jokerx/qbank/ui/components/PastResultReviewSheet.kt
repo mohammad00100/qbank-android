@@ -66,8 +66,7 @@ fun PastResultReviewSheet(
                         context = context,
                         examName = review.examName.ifBlank { "Qbank Exam" },
                         scorePercent = review.score?.toInt() ?: 0,
-                        passed = review.passed == true,
-                        totalQuestions = review.questionCount
+                        passed = review.passed == true
                     )
                 }) {
                     Icon(Icons.Filled.Share, stringResource(R.string.share_score_card), tint = QbankCobalt)
