@@ -628,7 +628,7 @@ private fun DiscoverTab(viewModel: MainViewModel, onClose: () -> Unit, onShare: 
             if (query.isNotBlank() && data.posts.items.isEmpty()) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text("No results found for "$query"", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("No results found for '$query'", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
