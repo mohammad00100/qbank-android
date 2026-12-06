@@ -1,4 +1,12 @@
 package shop.jokerx.qbank.ui.screens
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Article
 import shop.jokerx.qbank.ui.theme.UnlimitedAmber
 import shop.jokerx.qbank.ui.theme.EmeraldPass
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -221,14 +229,14 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                         colors = navItemColors,
                         selected = activeTab == BottomTab.SEARCH,
                         onClick = { showSearchOverlay = false; activeTab = BottomTab.SEARCH; viewModel.loadArticlesArchive(true) },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
+                        icon = { Icon(Icons.Rounded.Article, null) },
                         label = { Text(stringResource(R.string.articles_short), maxLines = 1) }
                     )
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.QBANK,
                         onClick = { showSearchOverlay = false; activeTab = BottomTab.QBANK },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
+                        icon = { Icon(Icons.Rounded.Quiz, null) },
                         label = { Text(stringResource(R.string.nav_qbank), maxLines = 1) }
                     )
                     NavigationBarItem(
@@ -938,7 +946,7 @@ private fun ProfileTab(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FbMenuShortcutTile(
-                            icon = Icons.Filled.Person,
+                            icon = Icons.Rounded.Groups,
                             iconTint = QbankCobalt,
                             title = stringResource(R.string.connections_title),
                             subtitle = "Followers & Following",
@@ -946,7 +954,7 @@ private fun ProfileTab(
                             modifier = Modifier.weight(1f)
                         )
                         FbMenuShortcutTile(
-                            icon = Icons.Filled.Star,
+                            icon = Icons.Rounded.Bookmark,
                             iconTint = UnlimitedAmber,
                             title = "Saved Posts",
                             subtitle = "${saved.size} saved",
@@ -956,7 +964,7 @@ private fun ProfileTab(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FbMenuShortcutTile(
-                            icon = Icons.Filled.CheckCircle,
+                            icon = Icons.Rounded.WorkspacePremium,
                             iconTint = EmeraldPass,
                             title = "Certificates",
                             subtitle = "${certificates.size} earned · Verify",
@@ -964,7 +972,7 @@ private fun ProfileTab(
                             modifier = Modifier.weight(1f)
                         )
                         FbMenuShortcutTile(
-                            icon = Icons.Filled.Lock,
+                            icon = Icons.Rounded.Security,
                             iconTint = MaterialTheme.colorScheme.primary,
                             title = "Security & Billing",
                             subtitle = "2FA · Portal · Privacy",
@@ -1071,7 +1079,7 @@ private fun ProfileTab(
                         )
                     }
                     FbSettingsRow(
-                        icon = Icons.Filled.Settings,
+                        icon = Icons.Rounded.CleaningServices,
                         title = stringResource(R.string.storage_cache_title),
                         subtitle = cacheSizeLabel,
                         onClick = {},

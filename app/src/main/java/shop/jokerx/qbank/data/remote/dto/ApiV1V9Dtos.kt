@@ -12,7 +12,7 @@ data class PlatformConfigDto(
 
 @Serializable
 data class CheckoutCreateRequestDto(
-    @SerialName("plan_id") val planId: String
+    @SerialName("price_public_id") val pricePublicId: String
 )
 
 @Serializable

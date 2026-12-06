@@ -210,7 +210,7 @@ interface QbankV1ApiService {
 
     // --- V6: Billing Allowance, Subscription & Plans ---
     @GET("billing/allowance")
-    suspend fun getBillingAllowance(): ApiEnvelope<AttemptAllowanceDto>
+    suspend fun getBillingAllowance(): ApiEnvelope<BillingAllowanceEnvelopeDto>
 
     @GET("billing/subscription")
     suspend fun getSubscription(): ApiEnvelope<SubscriptionInfoDto>

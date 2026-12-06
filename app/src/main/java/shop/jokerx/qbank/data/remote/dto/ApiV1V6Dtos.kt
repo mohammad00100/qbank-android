@@ -105,12 +105,35 @@ data class ModerationAppealRequestDto(val message: String)
 data class BillingPlansListDto(val items: List<BillingPlanDto> = emptyList())
 
 @Serializable
+data class PlanPriceDto(
+    @SerialName("public_id") val publicId: String = "",
+    @SerialName("amount_minor") val amountMinor: Int = 0,
+    val currency: String = "USD",
+    @SerialName("billing_interval") val billingInterval: String = "month",
+    @SerialName("discount_percent") val discountPercent: Int = 0
+)
+
+@Serializable
 data class BillingPlanDto(
-    val id: String = "",
+    @SerialName("public_id") val publicId: String = "",
+    val code: String = "",
     val name: String = "",
     val description: String? = null,
-    @SerialName("price_display") val priceDisplay: String? = null,
-    val interval: String? = null
+    val badge: String = "",
+    val recommended: Int = 0,
+    val prices: List<PlanPriceDto> = emptyList()
+) {
+    val id: String get() = prices.firstOrNull()?.publicId?.takeIf { it.isNotBlank() } ?: publicId
+    val priceDisplay: String?
+        get() = prices.firstOrNull()?.let { p ->
+            val major = p.amountMinor / 100.0
+            String.format(java.util.Locale.US, "%s %.2f / %s", p.currency, major, p.billingInterval)
+        }
+}
+
+@Serializable
+data class BillingAllowanceEnvelopeDto(
+    val allowance: AttemptAllowanceDto = AttemptAllowanceDto()
 )
 
 @Serializable

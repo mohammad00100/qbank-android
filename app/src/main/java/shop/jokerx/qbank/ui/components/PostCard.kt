@@ -1,4 +1,10 @@
 package shop.jokerx.qbank.ui.components
+import androidx.compose.material.icons.rounded.ThumbUpOffAlt
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmark
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -227,7 +233,7 @@ fun PostCard(
 
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
             StreamAction(
-                icon = if (post.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                icon = if (post.liked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt,
                 label = stringResource(if (post.liked) R.string.action_liked else R.string.action_like),
                 tint = if (post.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 iconModifier = Modifier.scale(likeScale),
@@ -235,21 +241,21 @@ fun PostCard(
                 modifier = Modifier.weight(1f)
             )
             StreamAction(
-                icon = Icons.Outlined.Email,
+                icon = Icons.Rounded.ChatBubbleOutline,
                 label = stringResource(R.string.action_comment),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = onComment,
                 modifier = Modifier.weight(1f)
             )
             StreamAction(
-                icon = if (post.saved) Icons.Filled.Star else Icons.Outlined.Star,
+                icon = if (post.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                 label = stringResource(if (post.saved) R.string.action_saved else R.string.action_save),
                 tint = if (post.saved) UnlimitedAmber else MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSave() },
                 modifier = Modifier.weight(1f)
             )
             StreamAction(
-                icon = Icons.Outlined.Share,
+                icon = Icons.Rounded.Share,
                 label = stringResource(R.string.action_share),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = onShare,

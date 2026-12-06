@@ -184,13 +184,17 @@ data class NotificationsPageDto(
 
 @Serializable
 data class NotificationDto(
-    val id: String = "",
+    val id: Long = 0L,
     val title: String = "",
     val body: String = "",
-    val url: String? = null,
-    val read: Boolean = false,
+    @SerialName("public_url") val publicUrl: String? = null,
+    @SerialName("read_at") val readAt: String? = null,
     @SerialName("created_at") val createdAt: String = ""
-)
+) {
+    val idString: String get() = id.toString()
+    val isRead: Boolean get() = !readAt.isNullOrBlank()
+    val url: String? get() = publicUrl
+}
 
 // --- Exams, Attempts, Mistakes, Dashboard (Standard User Qbank) ---
 @Serializable
@@ -256,14 +260,25 @@ data class AttemptDto(
 )
 
 @Serializable
+data class AnnexDto(
+    val url: String = "",
+    val caption: String = ""
+)
+
+@Serializable
 data class AttemptQuestionDto(
     val position: Int = 0,
-    val prompt: String = "",
+    @SerialName("body") val body: String = "",
     val options: List<String> = emptyList(),
-    val selected: Int? = null,
+    @SerialName("selected_answer") val selectedAnswer: Int? = null,
     val marked: Boolean = false,
-    @SerialName("image_url") val imageUrl: String? = null
-)
+    val revision: Int = 1,
+    val annexes: List<AnnexDto> = emptyList()
+) {
+    val prompt: String get() = body
+    val selected: Int? get() = selectedAnswer
+    val imageUrl: String? get() = annexes.firstOrNull()?.url
+}
 
 @Serializable
 data class AnswerItemRequestDto(
@@ -286,14 +301,21 @@ data class MistakesProjectionDto(
 
 @Serializable
 data class MistakeItemDto(
-    val id: String = "",
-    val prompt: String = "",
-    @SerialName("module_name") val moduleName: String? = null,
+    @SerialName("question_id") val questionId: Int = 0,
+    @SerialName("body") val body: String = "",
+    val options: List<String> = emptyList(),
+    @SerialName("selected_answer") val selectedAnswer: Int? = null,
+    @SerialName("correct_answer") val correctAnswerIndex: Int? = null,
     val explanation: String? = null,
-    @SerialName("correct_answer") val correctAnswer: String? = null,
-    @SerialName("your_answer") val yourAnswer: String? = null,
+    @SerialName("attempt_id") val attemptId: String = "",
+    @SerialName("module_name") val moduleName: String? = null,
     val resolved: Boolean = false
-)
+) {
+    val id: String get() = questionId.toString()
+    val prompt: String get() = body
+    val yourAnswer: String? get() = selectedAnswer?.let { options.getOrNull(it) ?: "Option ${it + 1}" }
+    val correctAnswer: String? get() = correctAnswerIndex?.let { options.getOrNull(it) ?: "Option ${it + 1}" }
+}
 
 @Serializable
 data class DashboardProjectionDto(

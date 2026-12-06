@@ -15,8 +15,8 @@ android {
         applicationId = "shop.jokerx.qbank"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "2.22.0"
+        versionCode = 18
+        versionName = "2.23.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
