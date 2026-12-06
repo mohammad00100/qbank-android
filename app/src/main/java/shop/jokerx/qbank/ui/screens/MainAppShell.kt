@@ -1,4 +1,6 @@
 package shop.jokerx.qbank.ui.screens
+import shop.jokerx.qbank.ui.theme.EmeraldPass
+import shop.jokerx.qbank.ui.theme.UnlimitedAmber
 import shop.jokerx.qbank.ui.components.FbSettingsRow
 import shop.jokerx.qbank.ui.components.FbPillTab
 import shop.jokerx.qbank.ui.components.FbMenuShortcutTile
@@ -731,14 +733,14 @@ private fun ProfileTab(
     val readingFontScale by ThemePrefs.fontScale.collectAsStateWithLifecycle()
     val currentLanguage by ThemePrefs.language.collectAsStateWithLifecycle()
     var cacheSizeLabel by remember { mutableStateOf(LocalCacheHelper.getCacheSizeMb(ctx)) }
-    var reminderOn by remember { mutableStateOf(StudyReminderWorker.isEnabled(ctx)) }
+    var reminderOn by remember { mutableStateOf(false) }
     var bioLockOn by remember { mutableStateOf(BiometricLockHelper.isBiometricLockEnabled(ctx)) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showSavedSection by remember { mutableStateOf(false) }
     var showSettingsExpanded by remember { mutableStateOf(true) }
 
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) viewModel.uploadMyAvatar(uri)
+        if (uri != null) viewModel.uploadAvatar(uri)
     }
 
     LazyColumn(
@@ -992,7 +994,7 @@ private fun ProfileTab(
                             icon = Icons.Filled.Settings,
                             title = "Active Sessions (${sessions.size})",
                             subtitle = "Sign out from all other devices",
-                            onClick = viewModel::signOutAllDevices
+                            onClick = viewModel::logoutAllDevices
                         )
                     }
                     FbSettingsRow(
@@ -1069,7 +1071,7 @@ private fun ProfileTab(
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.changeMyPassword(cur, nw) { showPasswordDialog = false } }, enabled = cur.isNotBlank() && nw.length >= 8) { Text("Update") }
+                Button(onClick = { viewModel.changePassword(cur, nw) { showPasswordDialog = false } }, enabled = cur.isNotBlank() && nw.length >= 8) { Text("Update") }
             },
             dismissButton = { TextButton(onClick = { showPasswordDialog = false }) { Text("Cancel") } }
         )
