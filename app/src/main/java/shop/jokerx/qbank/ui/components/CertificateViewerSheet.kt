@@ -117,8 +117,7 @@ fun CertificateViewerSheet(
                         OutlinedButton(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
-                                    putExtra(Intent.EXTRA_TEXT, "${cert.verificationCode}
-${cert.verificationUrl}")
+                                    putExtra(Intent.EXTRA_TEXT, "${cert.verificationCode}\n${cert.verificationUrl}")
                                     type = "text/plain"
                                 }
                                 context.startActivity(Intent.createChooser(intent, cert.verificationCode))

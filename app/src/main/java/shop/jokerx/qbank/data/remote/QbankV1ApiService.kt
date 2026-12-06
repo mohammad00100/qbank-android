@@ -8,7 +8,7 @@ import shop.jokerx.qbank.data.remote.dto.*
 
 /**
  * Official OpenAPI 3.1 REST contract for https://jokerx.shop/api/v1/
- * Strictly standard-user endpoints only (zero /admin/* or /supervisor/* routes).
+ * Strictly standard-user endpoints only (zero /admin or /supervisor routes).
  */
 interface QbankV1ApiService {
 
