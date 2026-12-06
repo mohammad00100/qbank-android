@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_post"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_post_short"
+        android:shortcutLongLabel="@string/shortcut_new_post_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.jokerx.qbank"
+            android:targetClass="shop.jokerx.qbank.MainActivity"
+            android:data="qbank://shortcut/new_post" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_exam"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_exam_short"
+        android:shortcutLongLabel="@string/shortcut_exam_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.jokerx.qbank"
+            android:targetClass="shop.jokerx.qbank.MainActivity"
+            android:data="qbank://shortcut/qbank" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="review_mistakes"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_mistakes_short"
+        android:shortcutLongLabel="@string/shortcut_mistakes_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.jokerx.qbank"
+            android:targetClass="shop.jokerx.qbank.MainActivity"
+            android:data="qbank://shortcut/mistakes" />
+    </shortcut>
+</shortcuts>

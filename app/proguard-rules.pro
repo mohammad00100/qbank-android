@@ -1,0 +1,11 @@
+-dontwarn retrofit2.**
+-keep class retrofit2.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-keepattributes *Annotation*, InnerClasses
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class shop.jokerx.qbank.data.remote.dto.**$$serializer { *; }
+-keepclassmembers class shop.jokerx.qbank.data.remote.dto.** { *** Companion; }
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class *
