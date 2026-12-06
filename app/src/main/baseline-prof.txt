@@ -1,8 +1,7 @@
-# Qbank Aviation Baseline Profile — Hot Startup & Compose Rendering Paths
 HSPLshop/jokerx/qbank/QbankApplication;->onCreate()V
 HSPLshop/jokerx/qbank/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLshop/jokerx/qbank/core/theme/ThemePrefs;->init(Landroid/content/Context;)V
-HSPLshop/jokerx/qbank/ui/components/AviationLaunchScreenKt;->AviationLaunchScreen(Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-HSPLshop/jokerx/qbank/ui/screens/MainAppShellKt;->MainAppShell(Ljava/lang/String;Ljava/lang/String;Lshop/jokerx/qbank/ui/viewmodel/MainViewModel;Landroidx/compose/runtime/Composer;II)V
-HSPLshop/jokerx/qbank/ui/components/PostCardKt;->PostStreamItem**
-HSPLshop/jokerx/qbank/data/repository/QbankRepository;->**
+HSPLshop/jokerx/qbank/ui/components/AviationLaunchScreenKt;->**(**)**
+HSPLshop/jokerx/qbank/ui/screens/MainAppShellKt;->**(**)**
+HSPLshop/jokerx/qbank/ui/components/PostCardKt;->**(**)**
+HSPLshop/jokerx/qbank/data/repository/QbankRepository;->**(**)**
