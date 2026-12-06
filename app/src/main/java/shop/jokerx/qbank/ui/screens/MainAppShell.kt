@@ -1,4 +1,13 @@
 package shop.jokerx.qbank.ui.screens
+import shop.jokerx.qbank.ui.components.FbSettingsRow
+import shop.jokerx.qbank.ui.components.FbPillTab
+import shop.jokerx.qbank.ui.components.FbMenuShortcutTile
+import shop.jokerx.qbank.ui.components.FbCircleIconButton
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.List
 
 import android.content.Intent
@@ -145,17 +154,38 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
             Column {
                 TopAppBar(
                     scrollBehavior = scrollBehavior,
-                    title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = QbankCobalt) },
+                    title = {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    },
                     actions = {
-                        TextButton(onClick = { viewModel.loadArticlesArchive(true); showArticlesSheet = true }) {
-                            Text(stringResource(R.string.articles_short), style = MaterialTheme.typography.labelLarge)
-                        }
-                        IconButton(onClick = { activeTab = BottomTab.SEARCH }, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Outlined.Search, stringResource(R.string.nav_search))
-                        }
-                        if (!session.isSignedIn) {
-                            TextButton(onClick = { showLoginDialog = true }, modifier = Modifier.padding(end = 6.dp)) {
-                                Text(stringResource(R.string.sign_in), fontWeight = FontWeight.SemiBold)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            FbCircleIconButton(
+                                icon = Icons.Filled.Add,
+                                contentDescription = "Create post",
+                                onClick = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true }
+                            )
+                            FbCircleIconButton(
+                                icon = Icons.Outlined.Search,
+                                contentDescription = stringResource(R.string.nav_search),
+                                onClick = { activeTab = BottomTab.SEARCH }
+                            )
+                            FbCircleIconButton(
+                                icon = Icons.AutoMirrored.Filled.List,
+                                contentDescription = stringResource(R.string.articles_short),
+                                onClick = { viewModel.loadArticlesArchive(true); showArticlesSheet = true }
+                            )
+                            if (!session.isSignedIn) {
+                                TextButton(onClick = { showLoginDialog = true }) {
+                                    Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     },
@@ -173,7 +203,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                 val navItemColors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    indicatorColor = Color.Transparent,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -591,249 +621,404 @@ private fun DiscoverTab(viewModel: MainViewModel, onShare: (PostEntity) -> Unit)
 @Composable
 private fun NotificationsTab(viewModel: MainViewModel) {
     val items by viewModel.notifications.collectAsStateWithLifecycle()
+    val unread = items.filter { !it.read }
+    val earlier = items.filter { it.read }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (items.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = viewModel::markAllNotificationsRead) { Text(stringResource(R.string.mark_all_read)) }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(stringResource(R.string.nav_notifications), style = MaterialTheme.typography.headlineSmall)
+            if (unread.isNotEmpty()) {
+                TextButton(onClick = viewModel::markAllNotificationsRead) {
+                    Text(stringResource(R.string.mark_all_read), fontWeight = FontWeight.SemiBold)
+                }
             }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
         }
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (items.isEmpty()) {
-                item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.empty_notifications), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-            }
-            items(items, key = { it.id }) { n ->
-                Column(
-                    modifier = Modifier.fillMaxWidth().background(if (!n.read) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent).clickable { if (!n.read) viewModel.markSingleNotificationRead(n.id) }.padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Text(n.title, style = MaterialTheme.typography.titleMedium)
-                    if (n.body.isNotBlank()) { Spacer(Modifier.height(3.dp)); Text(n.body, style = MaterialTheme.typography.bodyMedium) }
-                    Spacer(Modifier.height(4.dp))
-                    Text(n.createdAt.take(10), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item {
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.empty_notifications), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+            }
+            if (unread.isNotEmpty()) {
+                item(key = "hdr_new") {
+                    Text(
+                        text = "New",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+                items(unread, key = { it.id }) { n ->
+                    FbNotificationRow(n = n, onClick = { viewModel.markSingleNotificationRead(n.id) })
+                }
+            }
+            if (earlier.isNotEmpty()) {
+                item(key = "hdr_earlier") {
+                    Text(
+                        text = "Earlier",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+                items(earlier, key = { it.id }) { n ->
+                    FbNotificationRow(n = n, onClick = {})
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOpenCompliance: () -> Unit, onEditProfile: () -> Unit, onOpenCertificateVerify: () -> Unit, onOpenUpgrade: () -> Unit, onOpenProgress: () -> Unit, onEditPost: (PostEntity) -> Unit, onOpenLightbox: (String) -> Unit, onShare: (PostEntity) -> Unit) {
+private fun FbNotificationRow(n: shop.jokerx.qbank.data.local.NotificationEntity, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (!n.read) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Notifications, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(n.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (!n.read) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2)
+            if (n.body.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(n.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(n.createdAt.take(10), style = MaterialTheme.typography.labelMedium, color = if (!n.read) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ProfileTab(
+    viewModel: MainViewModel,
+    onSignInClick: () -> Unit,
+    onOpenCompliance: () -> Unit,
+    onEditProfile: () -> Unit,
+    onOpenCertificateVerify: () -> Unit,
+    onOpenUpgrade: () -> Unit,
+    onOpenProgress: () -> Unit,
+    onEditPost: (PostEntity) -> Unit,
+    onOpenLightbox: (String) -> Unit,
+    onShare: (PostEntity) -> Unit
+) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     val saved by viewModel.savedPosts.collectAsStateWithLifecycle()
     val certificates by viewModel.certificates.collectAsStateWithLifecycle()
-    val activeSessions by viewModel.sessions.collectAsStateWithLifecycle()
-    var certCode by remember { mutableStateOf("") }
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val currentMode by ThemePrefs.mode.collectAsStateWithLifecycle()
+    val readingFontScale by ThemePrefs.fontScale.collectAsStateWithLifecycle()
+    val currentLanguage by ThemePrefs.language.collectAsStateWithLifecycle()
+    var cacheSizeLabel by remember { mutableStateOf(LocalCacheHelper.getCacheSizeMb(ctx)) }
+    var reminderOn by remember { mutableStateOf(StudyReminderWorker.isEnabled(ctx)) }
+    var bioLockOn by remember { mutableStateOf(BiometricLockHelper.isBiometricLockEnabled(ctx)) }
     var showPasswordDialog by remember { mutableStateOf(false) }
+    var showSavedSection by remember { mutableStateOf(false) }
+    var showSettingsExpanded by remember { mutableStateOf(true) }
 
-    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.uploadAvatar(uri)
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.uploadMyAvatar(uri)
     }
 
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
-        item {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
+        // 1. Authentic Facebook Cover Banner + Overlapping 96dp Avatar + Action Buttons
+        item(key = "fb_profile_header") {
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                Box(Modifier.fillMaxWidth().height(88.dp).background(Brush.horizontalGradient(listOf(CockpitNavy, QbankCobalt))))
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Box(Modifier.fillMaxWidth().height(152.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(64.dp)
-                            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                            .fillMaxWidth()
+                            .height(112.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF0A1F44), QbankCobalt, Color(0xFF3B82F6))
+                                )
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 16.dp)
+                            .size(96.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(4.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable(enabled = session.isSignedIn) {
-                                avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
+                            .clickable { if (session.isSignedIn) avatarPicker.launch("image/*") else onSignInClick() },
                         contentAlignment = Alignment.Center
                     ) {
                         if (!session.avatarUrl.isNullOrBlank()) {
                             AsyncImage(session.avatarUrl, session.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         } else {
-                            Text(session.name.ifBlank { "Q" }.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall, color = QbankCobalt)
+                            Text(
+                                text = session.name.ifBlank { "Q" }.take(1).uppercase(),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(if (session.isSignedIn) session.name else "Guest Member", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        if (session.isSignedIn) "@${session.username.ifBlank { session.email }} · ${session.membership}" else stringResource(R.string.guest_notice),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (session.isSignedIn) {
-                            Button(onClick = onEditProfile, shape = RoundedCornerShape(999.dp)) { Text("Edit Profile") }
-                            OutlinedButton(onClick = viewModel::signOut, shape = RoundedCornerShape(999.dp)) { Text(stringResource(R.string.sign_out)) }
-                        } else {
-                            Button(onClick = onSignInClick, shape = RoundedCornerShape(999.dp)) { Text(stringResource(R.string.sign_in)) }
-                        }
-                        OutlinedButton(onClick = viewModel::clearCache, shape = RoundedCornerShape(999.dp)) { Text(stringResource(R.string.clear_cache)) }
                     }
                 }
-            }
-        }
 
-        // Biometric Lock & Local Daily Study Reminder (Zero Server Load)
-        item {
-            val ctx = LocalContext.current
-            var bioOn by remember { mutableStateOf(BiometricLockHelper.isBiometricLockEnabled(ctx)) }
-            var remOn by remember { mutableStateOf(BiometricLockHelper.isDailyReminderEnabled(ctx)) }
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Biometric App Lock", style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = bioOn, onCheckedChange = {
-                        bioOn = it
-                        BiometricLockHelper.setBiometricLockEnabled(ctx, it)
-                    })
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (session.isSignedIn) session.name.ifBlank { "Pilot Member" } else "Welcome to Qbank",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        if (session.verified) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    if (session.isSignedIn) {
+                        val handle = session.username?.takeIf { it.isNotBlank() }?.let { "@$it · " } ?: ""
+                        Text(
+                            text = "$handle${session.membership.uppercase()} Member",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        // Facebook Primary Blue + Secondary Gray Full-Width Action Buttons
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onEditProfile,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).height(40.dp)
+                            ) {
+                                Text("Edit Profile", fontWeight = FontWeight.SemiBold)
+                            }
+                            Button(
+                                onClick = onOpenUpgrade,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).height(40.dp)
+                            ) {
+                                Text(stringResource(R.string.upgrade_title), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    } else {
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = onSignInClick,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                        ) {
+                            Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
                 HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Daily Study Reminder (Local)", style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = remOn, onCheckedChange = {
-                        remOn = it
-                        BiometricLockHelper.setDailyReminderEnabled(ctx, it)
-                        StudyReminderWorker.setEnabled(ctx, it)
-                    })
-                }
             }
         }
 
-        // Theme Mode Switcher (System / Light / OLED Dark)
-        item {
-            val ctx = LocalContext.current
-            val currentMode by ThemePrefs.mode.collectAsStateWithLifecycle()
-    val readingFontScale by ThemePrefs.fontScale.collectAsStateWithLifecycle()
-    val currentLanguage by ThemePrefs.language.collectAsStateWithLifecycle()
-    var cacheSizeLabel by remember { mutableStateOf(LocalCacheHelper.getCacheSizeMb(ctx)) }
-            Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppThemeMode.entries.forEach { m ->
-                        FilterChip(
-                            selected = currentMode == m,
-                            onClick = { ThemePrefs.setMode(ctx, m) },
-                            label = { Text(if (m == AppThemeMode.OLED_BLACK) "OLED" else m.name.lowercase().replaceFirstChar { it.uppercase() }) }
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(stringResource(R.string.reading_font_size_title), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = readingFontScale == ReadingFontScale.STANDARD, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.STANDARD) }, label = { Text(stringResource(R.string.font_standard)) })
-                    FilterChip(selected = readingFontScale == ReadingFontScale.COMFORTABLE, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.COMFORTABLE) }, label = { Text(stringResource(R.string.font_comfortable)) })
-                    FilterChip(selected = readingFontScale == ReadingFontScale.LARGE, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.LARGE) }, label = { Text(stringResource(R.string.font_large)) })
-                }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-            Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppLanguage.entries.forEach { lang ->
-                        FilterChip(
-                            selected = currentLanguage == lang,
-                            onClick = {
-                                ThemePrefs.setLanguage(ctx, lang)
-                                viewModel.syncUiLocaleWithServer(lang.tag)
-                            },
-                            label = { Text(lang.label) }
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-            Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(stringResource(R.string.storage_cache_title), style = MaterialTheme.typography.titleMedium)
-                    Text(cacheSizeLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                OutlinedButton(
-                    onClick = {
-                        LocalCacheHelper.clearCache(ctx)
-                        cacheSizeLabel = LocalCacheHelper.getCacheSizeMb(ctx)
-                    },
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Text(stringResource(R.string.clear_cache))
-                }
-            }
-        }
-
-        // Language Switcher
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(stringResource(R.string.language_label), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar")) }, shape = RoundedCornerShape(999.dp)) { Text("العربية") }
-                    FilledTonalButton(onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) }, shape = RoundedCornerShape(999.dp)) { Text("English") }
-                }
-            }
-        }
-
-        // Certificates & Code Verifier (Full-Bleed)
-        item {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
-                Text("Certificates", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                certificates.forEach { cert ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text(cert.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text("${cert.shortCode} · ${cert.issuedAt.take(10)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(cert.status, style = MaterialTheme.typography.labelMedium, color = QbankCobalt)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(certCode, { certCode = it }, placeholder = { Text("Verify certificate code…") }, singleLine = true, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { viewModel.verifyCertificateCode(certCode) }, enabled = certCode.isNotBlank()) { Text("Verify") }
-                }
-            }
-        }
-
-        // Security & Active Sessions (Full-Bleed)
+        // 2. Authentic Facebook Menu 2-Column Shortcut Grid
         if (session.isSignedIn) {
-            item {
-                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
-                    Text("Security & Active Sessions (${activeSessions.size})", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    activeSessions.take(4).forEach { s ->
-                        Text("${s.deviceName} · ${s.lastUsedAt.take(10)}${if (s.current) " (This device)" else ""}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item(key = "fb_menu_grid") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.Person,
+                            iconTint = QbankCobalt,
+                            title = stringResource(R.string.connections_title),
+                            subtitle = "Followers & Following",
+                            onClick = { viewModel.openFollowConnections(session.userId.orEmpty(), session.name.orEmpty(), 0) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.Star,
+                            iconTint = UnlimitedAmber,
+                            title = "Saved Posts",
+                            subtitle = "${saved.size} saved",
+                            onClick = { showSavedSection = !showSavedSection },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { showPasswordDialog = true }, shape = RoundedCornerShape(999.dp)) { Text("Change Password") }
-                        OutlinedButton(onClick = viewModel::logoutAllDevices, shape = RoundedCornerShape(999.dp)) { Text("Sign Out All") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.CheckCircle,
+                            iconTint = EmeraldPass,
+                            title = stringResource(R.string.learning_progress_title),
+                            subtitle = "Modules & Chapters",
+                            onClick = onOpenProgress,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.Lock,
+                            iconTint = QbankCobalt,
+                            title = "Certificates",
+                            subtitle = "${certificates.size} earned · Verify",
+                            onClick = onOpenCertificateVerify,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    FilledTonalButton(onClick = onOpenCompliance, shape = RoundedCornerShape(999.dp), modifier = Modifier.fillMaxWidth()) { Text("Plan, 2FA, Decisions & Privacy") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.Settings,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            title = "Security & Billing",
+                            subtitle = "2FA · Crypto · Portal",
+                            onClick = onOpenCompliance,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FbMenuShortcutTile(
+                            icon = Icons.Filled.Edit,
+                            iconTint = EmeraldPass,
+                            title = "Change Photo",
+                            subtitle = "Update avatar",
+                            onClick = { avatarPicker.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
 
-        if (saved.isNotEmpty()) {
-            item {
-                Text(stringResource(R.string.saved_posts_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp))
+        // 3. Facebook Expandable Settings & Privacy Section
+        item(key = "fb_settings_section") {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                FbSettingsRow(
+                    icon = Icons.Filled.Settings,
+                    title = "Settings & Privacy",
+                    subtitle = "Appearance, Language, Security & Cache",
+                    onClick = { showSettingsExpanded = !showSettingsExpanded }
+                )
+                if (showSettingsExpanded) {
+                    HorizontalDivider(modifier = Modifier.padding(start = 66.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    // Appearance
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Dark Mode & Appearance", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AppThemeMode.entries.forEach { m ->
+                                FbPillTab(
+                                    label = if (m == AppThemeMode.OLED_BLACK) "OLED" else m.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    selected = currentMode == m,
+                                    onClick = { ThemePrefs.setMode(ctx, m) }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    // Reading Font Size
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(stringResource(R.string.reading_font_size_title), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FbPillTab(label = stringResource(R.string.font_standard), selected = readingFontScale == ReadingFontScale.STANDARD, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.STANDARD) })
+                            FbPillTab(label = stringResource(R.string.font_comfortable), selected = readingFontScale == ReadingFontScale.COMFORTABLE, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.COMFORTABLE) })
+                            FbPillTab(label = stringResource(R.string.font_large), selected = readingFontScale == ReadingFontScale.LARGE, onClick = { ThemePrefs.setFontScale(ctx, ReadingFontScale.LARGE) })
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    // Language
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AppLanguage.entries.forEach { lang ->
+                                FbPillTab(
+                                    label = lang.label,
+                                    selected = currentLanguage == lang,
+                                    onClick = {
+                                        ThemePrefs.setLanguage(ctx, lang)
+                                        viewModel.syncUiLocaleWithServer(lang.tag)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    // Study Reminder + Biometric Lock + Password + Cache
+                    FbSettingsRow(
+                        icon = Icons.Filled.Notifications,
+                        title = "Daily Study Reminder",
+                        subtitle = "Gentle aviation practice alert",
+                        onClick = {
+                            reminderOn = !reminderOn
+                            StudyReminderWorker.setEnabled(ctx, reminderOn)
+                        },
+                        trailing = { Switch(checked = reminderOn, onCheckedChange = { reminderOn = it; StudyReminderWorker.setEnabled(ctx, it) }) }
+                    )
+                    FbSettingsRow(
+                        icon = Icons.Filled.Lock,
+                        title = "Biometric App Lock",
+                        subtitle = "Protect your account with fingerprint",
+                        onClick = {
+                            bioLockOn = !bioLockOn
+                            BiometricLockHelper.setBiometricLockEnabled(ctx, bioLockOn)
+                        },
+                        trailing = { Switch(checked = bioLockOn, onCheckedChange = { bioLockOn = it; BiometricLockHelper.setBiometricLockEnabled(ctx, it) }) }
+                    )
+                    if (session.isSignedIn) {
+                        FbSettingsRow(
+                            icon = Icons.Filled.Lock,
+                            title = "Change Password",
+                            subtitle = "Update your account password",
+                            onClick = { showPasswordDialog = true }
+                        )
+                        FbSettingsRow(
+                            icon = Icons.Filled.Settings,
+                            title = "Active Sessions (${sessions.size})",
+                            subtitle = "Sign out from all other devices",
+                            onClick = viewModel::signOutAllDevices
+                        )
+                    }
+                    FbSettingsRow(
+                        icon = Icons.Filled.Settings,
+                        title = stringResource(R.string.storage_cache_title),
+                        subtitle = cacheSizeLabel,
+                        onClick = {
+                            LocalCacheHelper.clearCache(ctx)
+                            cacheSizeLabel = LocalCacheHelper.getCacheSizeMb(ctx)
+                        },
+                        trailing = {
+                            TextButton(onClick = {
+                                LocalCacheHelper.clearCache(ctx)
+                                cacheSizeLabel = LocalCacheHelper.getCacheSizeMb(ctx)
+                            }) { Text(stringResource(R.string.clear_cache)) }
+                        }
+                    )
+                }
+                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+
+        // 4. Optional Saved Posts Stream (when toggled from shortcut grid)
+        if (showSavedSection && saved.isNotEmpty()) {
+            item(key = "hdr_saved") {
+                Text("Saved Posts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             }
             items(saved, key = { "saved_${it.id}" }) { post ->
                 PostCard(
@@ -852,24 +1037,41 @@ private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOp
                 )
             }
         }
+
+        // 5. Authentic Facebook Full-Width Gray Log Out Button
+        if (session.isSignedIn) {
+            item(key = "fb_logout_btn") {
+                Button(
+                    onClick = viewModel::signOut,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(44.dp)
+                ) {
+                    Text(stringResource(R.string.sign_out), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 
     if (showPasswordDialog) {
         var cur by remember { mutableStateOf("") }
-        var nxt by remember { mutableStateOf("") }
+        var nw by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showPasswordDialog = false },
             title = { Text("Change Password") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(cur, { cur = it }, label = { Text("Current password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-                    OutlinedTextField(nxt, { nxt = it }, label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                    OutlinedTextField(cur, { cur = it }, label = { Text("Current password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(nw, { nw = it }, label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.changePassword(cur, nxt) { showPasswordDialog = false } }, enabled = cur.isNotBlank() && nxt.length >= 8) { Text("Update") }
+                Button(onClick = { viewModel.changeMyPassword(cur, nw) { showPasswordDialog = false } }, enabled = cur.isNotBlank() && nw.length >= 8) { Text("Update") }
             },
-            dismissButton = { TextButton(onClick = { showPasswordDialog = false }) { Text(stringResource(R.string.cancel)) } }
+            dismissButton = { TextButton(onClick = { showPasswordDialog = false }) { Text("Cancel") } }
         )
     }
 }

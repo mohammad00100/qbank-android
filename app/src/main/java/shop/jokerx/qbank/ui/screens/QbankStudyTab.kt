@@ -1,5 +1,11 @@
 package shop.jokerx.qbank.ui.screens
+
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Star
+
 import shop.jokerx.qbank.ui.components.ExamStartOptionsSheet
+import shop.jokerx.qbank.ui.components.FbCircleIconButton
+import shop.jokerx.qbank.ui.components.FbPillTab
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -105,14 +111,29 @@ fun QbankStudyTab(
         onConfirmStart = { id, mode, count -> viewModel.startExam(id, mode, count) }
     )
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        TabRow(
-            selectedTabIndex = subTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            divider = { HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline) }
-        ) {
-            Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text(stringResource(R.string.tab_exams), maxLines = 1) })
-            Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text(stringResource(R.string.tab_mistakes), maxLines = 1) })
-            Tab(selected = subTab == 2, onClick = { subTab = 2 }, text = { Text(stringResource(R.string.tab_dashboard), maxLines = 1) })
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.nav_qbank), style = MaterialTheme.typography.headlineSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FbCircleIconButton(icon = Icons.AutoMirrored.Filled.List, contentDescription = "Modules", onClick = onOpenModules)
+                    if (isSignedIn) {
+                        FbCircleIconButton(icon = Icons.Filled.Star, contentDescription = "Progress", onClick = onOpenProgress)
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FbPillTab(label = stringResource(R.string.tab_exams), selected = subTab == 0, onClick = { subTab = 0 })
+                FbPillTab(label = stringResource(R.string.tab_mistakes), selected = subTab == 1, onClick = { subTab = 1 })
+                FbPillTab(label = stringResource(R.string.tab_dashboard), selected = subTab == 2, onClick = { subTab = 2 })
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
         }
 
         if (state.isLoading) {
