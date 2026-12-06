@@ -1,4 +1,5 @@
 package shop.jokerx.qbank.ui.screens
+import androidx.compose.material.icons.automirrored.filled.List
 
 import android.content.Intent
 import android.net.Uri

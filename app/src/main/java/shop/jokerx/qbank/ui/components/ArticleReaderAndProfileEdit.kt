@@ -86,7 +86,7 @@ fun ArticleReaderScreen(
 fun EditProfileDialog(
     initialName: String,
     initialUsername: String = "",
-    licences: List<shop.jokerx.qbank.data.remote.dto.LicenceItemDto> = emptyList(),
+    licences: List<shop.jokerx.qbank.data.remote.dto.LicenceOptionDto> = emptyList(),
     onLoadLicences: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
