@@ -1,6 +1,8 @@
 package shop.jokerx.qbank.ui.screens
 import shop.jokerx.qbank.ui.theme.EmeraldPass
 import shop.jokerx.qbank.ui.theme.UnlimitedAmber
+import shop.jokerx.qbank.ui.theme.EmeraldPass
+import shop.jokerx.qbank.ui.theme.UnlimitedAmber
 import shop.jokerx.qbank.ui.components.FbSettingsRow
 import shop.jokerx.qbank.ui.components.FbPillTab
 import shop.jokerx.qbank.ui.components.FbMenuShortcutTile
