@@ -33,11 +33,11 @@ fun PostDto.toEntity(sortOrder: Int, nowMs: Long = System.currentTimeMillis()): 
 
 fun NotificationDto.toEntity(nowMs: Long = System.currentTimeMillis()): NotificationEntity {
     return NotificationEntity(
-        id = id.ifBlank { "${createdAt}_${title.hashCode()}" },
+        id = idString.ifBlank { "${createdAt}_${title.hashCode()}" },
         title = title,
         body = body,
         url = url,
-        read = read,
+        read = isRead,
         createdAt = createdAt,
         cachedAtMs = nowMs
     )

@@ -84,9 +84,10 @@ fun PaywallUpgradeSheet(
                                 )
                             }
                         }
-                        if (!plan.priceDisplay.isNullOrBlank()) {
+                        val formattedPrice = plan.priceDisplay
+                        if (!formattedPrice.isNullOrBlank()) {
                             Spacer(Modifier.height(4.dp))
-                            Text(plan.priceDisplay, style = MaterialTheme.typography.headlineSmall, color = QbankCobalt)
+                            Text(formattedPrice, style = MaterialTheme.typography.headlineSmall, color = QbankCobalt)
                         }
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

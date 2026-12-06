@@ -310,7 +310,7 @@ class QbankRepository @Inject constructor(
             val cached = db.offlineStudyDao().getVisibleMistakes()
             if (cached.isNotEmpty()) {
                 MistakesProjectionDto(
-                    items = cached.map { MistakeItemDto(it.id, it.prompt, it.moduleName, it.explanation) }
+                    items = cached.map { MistakeItemDto(questionId = it.id.toIntOrNull() ?: 0, body = it.prompt, moduleName = it.moduleName, explanation = it.explanation) }
                 )
             } else throw e
         }
@@ -415,7 +415,7 @@ class QbankRepository @Inject constructor(
     }
 
     // --- V6: Billing Allowance, Subscription & Plans ---
-    suspend fun getAllowance(): Result<AttemptAllowanceDto?> = runCatching { api.getBillingAllowance().data }
+    suspend fun getAllowance(): Result<AttemptAllowanceDto?> = runCatching { api.getBillingAllowance().data?.allowance }
     suspend fun getSubscription(): Result<SubscriptionInfoDto?> = runCatching { api.getSubscription().data }
     suspend fun getPlans(): Result<List<BillingPlanDto>> = runCatching { api.getBillingPlans().data?.items ?: emptyList() }
 
