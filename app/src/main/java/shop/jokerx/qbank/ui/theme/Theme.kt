@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 val QbankCobalt = Color(0xFF1D4ED8)
+val QbankCobaltLight = Color(0xFF60A5FA)
 val QbankCobaltSoft = Color(0xFFEFF6FF)
 val CockpitNavy = Color(0xFF0F172A)
 val StreamGutterLight = Color(0xFFEDF0F4)
@@ -17,14 +18,17 @@ val InkPrimary = Color(0xFF0F172A)
 val InkSecondary = Color(0xFF526071)
 val HairlineLight = Color(0x140F172A)
 
-val StreamGutterDark = Color(0xFF000000)
-val OledSurfaceDark = Color(0xFF0D1117)
-val OledSubtleDark = Color(0xFF161B22)
-val HairlineDark = Color(0x1FFFFFFF)
+// Refined Deep Cockpit Slate Dark Mode (calm, high-contrast, WCAG AAA legibility)
+val DarkCanvasGutter = Color(0xFF0B1120)
+val DarkSurfaceSlate = Color(0xFF111827)
+val DarkElevatedSlate = Color(0xFF1E293B)
+val DarkHairline = Color(0xFF1F2D45)
+val DarkInkPrimary = Color(0xFFF1F5F9)
+val DarkInkSecondary = Color(0xFF94A3B8)
 
 val UnlimitedAmber = Color(0xFFD97706)
 val UnlimitedAmberBg = Color(0x1FD97706)
-val EmeraldPass = Color(0xFF059669)
+val EmeraldPass = Color(0xFF10B981)
 val CrimsonAlert = Color(0xFFDC2626)
 
 private val LightColors = lightColorScheme(
@@ -32,6 +36,9 @@ private val LightColors = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = QbankCobaltSoft,
     onPrimaryContainer = Color(0xFF1E3A8A),
+    secondary = QbankCobalt,
+    secondaryContainer = QbankCobaltSoft,
+    onSecondaryContainer = QbankCobalt,
     background = StreamGutterLight,
     onBackground = InkPrimary,
     surface = Color.White,
@@ -43,17 +50,38 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF1E3A8A),
+    primary = QbankCobaltLight,
+    onPrimary = Color(0xFF08142B),
+    primaryContainer = Color(0xFF172554),
     onPrimaryContainer = Color(0xFFDBEAFE),
-    background = StreamGutterDark,
-    onBackground = Color(0xFFF3F4F6),
-    surface = OledSurfaceDark,
-    onSurface = Color(0xFFF3F4F6),
-    surfaceVariant = OledSubtleDark,
-    onSurfaceVariant = Color(0xFF9CA3AF),
-    outline = HairlineDark,
+    secondary = QbankCobaltLight,
+    secondaryContainer = Color(0xFF172554),
+    onSecondaryContainer = Color(0xFF93C5FD),
+    background = DarkCanvasGutter,
+    onBackground = DarkInkPrimary,
+    surface = DarkSurfaceSlate,
+    onSurface = DarkInkPrimary,
+    surfaceVariant = DarkElevatedSlate,
+    onSurfaceVariant = DarkInkSecondary,
+    outline = DarkHairline,
+    error = Color(0xFFF87171)
+)
+
+private val PureOledColors = darkColorScheme(
+    primary = QbankCobaltLight,
+    onPrimary = Color(0xFF08142B),
+    primaryContainer = Color(0xFF172554),
+    onPrimaryContainer = Color(0xFFDBEAFE),
+    secondary = QbankCobaltLight,
+    secondaryContainer = Color(0xFF172554),
+    onSecondaryContainer = Color(0xFF93C5FD),
+    background = Color(0xFF000000),
+    onBackground = DarkInkPrimary,
+    surface = Color(0xFF000000),
+    onSurface = DarkInkPrimary,
+    surfaceVariant = Color(0xFF0B0F19),
+    onSurfaceVariant = DarkInkSecondary,
+    outline = Color(0xFF1C2333),
     error = Color(0xFFF87171)
 )
 
@@ -67,30 +95,19 @@ val QbankTypography = Typography(
     labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")
 )
 
-
-private val PureOledColors = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF172554),
-    onPrimaryContainer = Color(0xFFDBEAFE),
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFF3F4F6),
-    surface = Color(0xFF000000),
-    onSurface = Color(0xFFF3F4F6),
-    surfaceVariant = Color(0xFF0A0D12),
-    onSurfaceVariant = Color(0xFF9CA3AF),
-    outline = Color(0x26FFFFFF),
-    error = CrimsonAlert
-)
-
 @Composable
 fun QbankTheme(darkTheme: Boolean = isSystemInDarkTheme(), pureOled: Boolean = false, fontScale: Float = 1.0f, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = when { darkTheme && pureOled -> PureOledColors; darkTheme -> DarkColors; else -> LightColors },
+        colorScheme = when {
+            darkTheme && pureOled -> PureOledColors
+            darkTheme -> DarkColors
+            else -> LightColors
+        },
         typography = Typography(
-            titleLarge = QbankTypography.titleLarge.copy(fontSize = (20f * fontScale).sp),
+            headlineSmall = QbankTypography.headlineSmall.copy(fontSize = (22f * fontScale).sp),
+            titleLarge = QbankTypography.titleLarge.copy(fontSize = (19f * fontScale).sp),
             titleMedium = QbankTypography.titleMedium.copy(fontSize = (16f * fontScale).sp),
-            bodyLarge = QbankTypography.bodyLarge.copy(fontSize = (15f * fontScale).sp, lineHeight = (22f * fontScale).sp),
+            bodyLarge = QbankTypography.bodyLarge.copy(fontSize = (15.5f * fontScale).sp, lineHeight = (23f * fontScale).sp),
             bodyMedium = QbankTypography.bodyMedium.copy(fontSize = (14f * fontScale).sp, lineHeight = (20f * fontScale).sp),
             labelLarge = QbankTypography.labelLarge.copy(fontSize = (13f * fontScale).sp),
             labelMedium = QbankTypography.labelMedium.copy(fontSize = (12f * fontScale).sp)

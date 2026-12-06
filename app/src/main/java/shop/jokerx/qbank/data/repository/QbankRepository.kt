@@ -14,6 +14,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import shop.jokerx.qbank.core.media.ImageCompressor
+import shop.jokerx.qbank.core.network.ApiErrorParser
 import shop.jokerx.qbank.core.network.SessionManager
 import shop.jokerx.qbank.data.local.NotificationEntity
 import shop.jokerx.qbank.data.local.PostEntity
@@ -218,8 +219,38 @@ class QbankRepository @Inject constructor(
         api.getGroupExams().data?.items ?: emptyList()
     }
 
-    suspend fun startAttempt(examId: String): Result<AttemptDto> = runCatching {
-        api.startAttempt(examId, AttemptStartRequestDto(requestKey = newRequestKey())).data ?: error("Unable to start exam")
+    suspend fun startAttempt(
+        examId: String,
+        mode: String? = "exam",
+        questionCount: Int? = null
+    ): Result<AttemptDto> = runCatching {
+        try {
+            val req = AttemptStartRequestDto(
+                requestKey = newRequestKey(),
+                mode = mode,
+                questionCount = questionCount
+            )
+            api.startAttempt(examId, req).data ?: error("Unable to start exam")
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() == 409 || e.code() == 422) {
+                // 1) Check if there is an existing active attempt for this exam and resume it seamlessly
+                val active = runCatching {
+                    api.getAttempts().data?.items.orEmpty()
+                        .firstOrNull { !it.expired && it.examId == examId && (it.status.equals("active", true) || it.status.equals("in_progress", true)) }
+                }.getOrNull()
+                if (active != null) {
+                    return@runCatching api.getAttempt(active.id).data ?: error("Unable to resume active exam")
+                }
+                // 2) Retry once with minimal payload (only request_key) if mode/question_count wasn't accepted by this exam
+                if (mode != null || questionCount != null) {
+                    val retry = runCatching {
+                        api.startAttempt(examId, AttemptStartRequestDto(requestKey = newRequestKey())).data
+                    }.getOrNull()
+                    if (retry != null) return@runCatching retry
+                }
+            }
+            error(ApiErrorParser.extractMessage(e, "Unable to start exam"))
+        }
     }
 
     suspend fun saveAttemptAnswers(attemptId: String, answers: List<AnswerItemRequestDto>): Result<AttemptDto> = runCatching {
@@ -397,13 +428,33 @@ class QbankRepository @Inject constructor(
         api.getAttemptResult(attemptId).data ?: error("Result details unavailable")
     }
 
-    suspend fun updateMyProfile(name: String, bio: String, country: String, showInstitution: Boolean): Result<PrivateProfileDto> = runCatching {
+    suspend fun updateMyProfile(
+        name: String,
+        username: String = "",
+        phone: String = "",
+        bio: String,
+        country: String,
+        licenceId: Int? = null,
+        isPublic: Boolean? = null,
+        showLicence: Boolean? = null,
+        showInstitution: Boolean? = null,
+        certificateShowInstitution: Boolean = true,
+        preferredLocale: String? = null
+    ): Result<PrivateProfileDto> = runCatching {
         val env = api.updateProfile(
             ProfilePatchRequestDto(
                 name = name.trim().ifBlank { null },
+                username = username.trim().ifBlank { null },
+                phone = phone.trim().ifBlank { null },
                 bio = bio.trim(),
                 country = country.trim().ifBlank { null },
-                certificateShowInstitution = showInstitution
+                licenceId = licenceId,
+                isPublic = isPublic,
+                showLicence = showLicence,
+                showInstitution = showInstitution,
+                certificateShowInstitution = certificateShowInstitution,
+                preferredLocale = preferredLocale,
+                requestKey = newRequestKey()
             )
         )
         val profile = env.data ?: error(env.error?.message ?: "Profile update failed")

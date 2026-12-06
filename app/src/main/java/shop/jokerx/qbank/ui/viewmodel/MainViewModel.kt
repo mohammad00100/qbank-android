@@ -10,6 +10,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import shop.jokerx.qbank.core.network.ConnectivityMonitor
+import shop.jokerx.qbank.core.network.ApiErrorParser
 import shop.jokerx.qbank.core.network.SessionManager
 import shop.jokerx.qbank.data.local.PostEntity
 import shop.jokerx.qbank.data.remote.dto.*
@@ -346,10 +347,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun startExam(examId: String) {
+    fun startExam(examId: String, mode: String? = "exam", questionCount: Int? = null) {
         viewModelScope.launch {
             _studyState.update { it.copy(isLoading = true) }
-            repository.startAttempt(examId)
+            repository.startAttempt(examId, mode, questionCount)
                 .onSuccess { attempt ->
                     val preselected = attempt.questions.mapNotNull { q -> q.selected?.let { q.position to it } }.toMap()
                     _studyState.update {
@@ -563,11 +564,34 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun saveProfileEdits(name: String, bio: String, country: String, showInst: Boolean, onDone: () -> Unit) {
+    fun saveProfileEdits(
+        name: String,
+        username: String = "",
+        phone: String = "",
+        bio: String,
+        country: String,
+        licenceId: Int? = null,
+        isPublic: Boolean = true,
+        showLicence: Boolean = true,
+        showInstitution: Boolean = true,
+        certShowInst: Boolean = true,
+        onDone: () -> Unit
+    ) {
         viewModelScope.launch {
-            repository.updateMyProfile(name, bio, country, showInst)
+            repository.updateMyProfile(
+                name = name,
+                username = username,
+                phone = phone,
+                bio = bio,
+                country = country,
+                licenceId = licenceId,
+                isPublic = isPublic,
+                showLicence = showLicence,
+                showInstitution = showInstitution,
+                certificateShowInstitution = certShowInst
+            )
                 .onSuccess { onDone(); _uiMessage.emit("Profile updated") }
-                .onFailure { _uiMessage.emit(it.message ?: "Could not update profile") }
+                .onFailure { _uiMessage.emit(ApiErrorParser.extractMessage(it, "Could not update profile")) }
         }
     }
 

@@ -81,34 +81,116 @@ fun ArticleReaderScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileDialog(
     initialName: String,
+    initialUsername: String = "",
+    licences: List<shop.jokerx.qbank.data.remote.dto.LicenceItemDto> = emptyList(),
+    onLoadLicences: () -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: (String, String, String, Boolean) -> Unit
+    onSave: (
+        name: String,
+        username: String,
+        phone: String,
+        bio: String,
+        country: String,
+        licenceId: Int?,
+        isPublic: Boolean,
+        showLicence: Boolean,
+        showInstitution: Boolean,
+        certShowInst: Boolean
+    ) -> Unit
 ) {
+    LaunchedEffect(Unit) { if (licences.isEmpty()) onLoadLicences() }
     var name by remember { mutableStateOf(initialName) }
+    var username by remember { mutableStateOf(initialUsername) }
+    var phone by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
-    var showInst by remember { mutableStateOf(true) }
+    var selectedLicenceId by remember { mutableStateOf<Int?>(null) }
+    var isPublic by remember { mutableStateOf(true) }
+    var showLicence by remember { mutableStateOf(true) }
+    var showInstitution by remember { mutableStateOf(true) }
+    var certShowInst by remember { mutableStateOf(true) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Edit Profile") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Display name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(bio, { bio = it }, label = { Text("Aviation bio") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.90f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Edit Profile & Privacy", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("Full name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(username, { username = it }, label = { Text("Username (@handle)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(bio, { bio = it }, label = { Text("Aviation bio & role") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(country, { country = it }, label = { Text("Country") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("Show institution on certificates", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = showInst, onCheckedChange = { showInst = it })
+                OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                if (licences.isNotEmpty()) {
+                    Text("Aviation Licence / Pathway", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        licences.take(4).forEach { lic ->
+                            FilterChip(
+                                selected = selectedLicenceId == lic.id,
+                                onClick = { selectedLicenceId = if (selectedLicenceId == lic.id) null else lic.id },
+                                label = { Text(lic.code.ifBlank { lic.name }) }
+                            )
+                        }
+                    }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSave(name, bio, country, showInst) }, enabled = name.isNotBlank(), shape = RoundedCornerShape(999.dp)) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+
+            HorizontalDivider(thickness = 8.dp, color = MaterialTheme.colorScheme.background)
+
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Profile Visibility & Credentials", style = MaterialTheme.typography.titleMedium)
+                ProfileSwitchRow("Public profile", isPublic) { isPublic = it }
+                ProfileSwitchRow("Show aviation licence badge", showLicence) { showLicence = it }
+                ProfileSwitchRow("Show academy / institution", showInstitution) { showInstitution = it }
+                ProfileSwitchRow("Show institution on certificates", certShowInst) { certShowInst = it }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(onClick = onDismiss, shape = RoundedCornerShape(999.dp), modifier = Modifier.weight(1f)) {
+                    Text("Cancel")
+                }
+                Button(
+                    onClick = { onSave(name, username, phone, bio, country, selectedLicenceId, isPublic, showLicence, showInstitution, certShowInst) },
+                    enabled = name.isNotBlank(),
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Save Changes")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }

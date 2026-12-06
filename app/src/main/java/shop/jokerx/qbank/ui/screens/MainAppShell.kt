@@ -169,32 +169,44 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         bottomBar = {
             if (!isTablet) Column {
                 HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                val navItemColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     NavigationBarItem(
+                        colors = navItemColors,
                         selected = activeTab == BottomTab.HOME,
                         onClick = { activeTab = BottomTab.HOME },
                         icon = { Icon(if (activeTab == BottomTab.HOME) Icons.Filled.Home else Icons.Outlined.Home, null) },
                         label = { Text(stringResource(R.string.nav_home), maxLines = 1) }
                     )
                     NavigationBarItem(
+                        colors = navItemColors,
                         selected = activeTab == BottomTab.SEARCH,
                         onClick = { activeTab = BottomTab.SEARCH },
                         icon = { Icon(if (activeTab == BottomTab.SEARCH) Icons.Filled.Search else Icons.Outlined.Search, null) },
                         label = { Text(stringResource(R.string.nav_search), maxLines = 1) }
                     )
                     NavigationBarItem(
+                        colors = navItemColors,
                         selected = activeTab == BottomTab.QBANK,
                         onClick = { activeTab = BottomTab.QBANK },
-                        icon = { Icon(Icons.Filled.List, null) },
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
                         label = { Text(stringResource(R.string.nav_qbank), maxLines = 1) }
                     )
                     NavigationBarItem(
+                        colors = navItemColors,
                         selected = activeTab == BottomTab.ALERTS,
                         onClick = { activeTab = BottomTab.ALERTS; viewModel.refreshNotifications() },
                         icon = { Icon(if (activeTab == BottomTab.ALERTS) Icons.Filled.Notifications else Icons.Outlined.Notifications, null) },
                         label = { Text(stringResource(R.string.nav_notifications), maxLines = 1) }
                     )
                     NavigationBarItem(
+                        colors = navItemColors,
                         selected = activeTab == BottomTab.PROFILE,
                         onClick = { activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() },
                         icon = { Icon(if (activeTab == BottomTab.PROFILE) Icons.Filled.Person else Icons.Outlined.Person, null) },
@@ -209,7 +221,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     NavigationRailItem(selected = activeTab == BottomTab.HOME, onClick = { activeTab = BottomTab.HOME }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
                     NavigationRailItem(selected = activeTab == BottomTab.SEARCH, onClick = { activeTab = BottomTab.SEARCH }, icon = { Icon(Icons.Filled.Search, null) }, label = { Text(stringResource(R.string.nav_search)) })
-                    NavigationRailItem(selected = activeTab == BottomTab.QBANK, onClick = { activeTab = BottomTab.QBANK }, icon = { Icon(Icons.Filled.List, null) }, label = { Text(stringResource(R.string.nav_qbank)) })
+                    NavigationRailItem(selected = activeTab == BottomTab.QBANK, onClick = { activeTab = BottomTab.QBANK }, icon = { Icon(Icons.AutoMirrored.Filled.List, null) }, label = { Text(stringResource(R.string.nav_qbank)) })
                     NavigationRailItem(selected = activeTab == BottomTab.ALERTS, onClick = { activeTab = BottomTab.ALERTS; viewModel.refreshNotifications() }, icon = { Icon(Icons.Filled.Notifications, null) }, label = { Text(stringResource(R.string.nav_notifications)) })
                     NavigationRailItem(selected = activeTab == BottomTab.PROFILE, onClick = { activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text(stringResource(R.string.nav_profile)) })
                 }
@@ -280,7 +292,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                 BottomTab.SEARCH -> DiscoverTab(viewModel = viewModel, onShare = sharePost)
                 BottomTab.QBANK -> QbankStudyTab(viewModel = viewModel, isSignedIn = session.isSignedIn, onSignInClick = { showLoginDialog = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onOpenModules = { viewModel.loadModulesDirectory(); showModulesSheet = true })
                 BottomTab.ALERTS -> NotificationsTab(viewModel = viewModel)
-                BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onEditPost = { editingPost = it }, onOpenLightbox = { lightboxImageUrl = it }, onShare = sharePost)
+                BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onOpenUpgrade = { viewModel.loadV6AccountExtras(); showPaywallSheet = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onEditPost = { editingPost = it }, onOpenLightbox = { lightboxImageUrl = it }, onShare = sharePost)
             }
             }
         }
@@ -463,8 +475,13 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
     if (showEditProfile) {
         EditProfileDialog(
             initialName = session.name,
+            initialUsername = session.username.orEmpty(),
+            licences = licences,
+            onLoadLicences = viewModel::loadLicences,
             onDismiss = { showEditProfile = false },
-            onSave = { n, b, c, inst -> viewModel.saveProfileEdits(n, b, c, inst) { showEditProfile = false } }
+            onSave = { n, u, ph, b, c, licId, pub, sLic, sInst, cInst ->
+                viewModel.saveProfileEdits(n, u, ph, b, c, licId, pub, sLic, sInst, cInst) { showEditProfile = false }
+            }
         )
     }
 
@@ -600,7 +617,7 @@ private fun NotificationsTab(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOpenCompliance: () -> Unit, onEditProfile: () -> Unit, onOpenCertificateVerify: () -> Unit, onEditPost: (PostEntity) -> Unit, onOpenLightbox: (String) -> Unit, onShare: (PostEntity) -> Unit) {
+private fun ProfileTab(viewModel: MainViewModel, onSignInClick: () -> Unit, onOpenCompliance: () -> Unit, onEditProfile: () -> Unit, onOpenCertificateVerify: () -> Unit, onOpenUpgrade: () -> Unit, onOpenProgress: () -> Unit, onEditPost: (PostEntity) -> Unit, onOpenLightbox: (String) -> Unit, onShare: (PostEntity) -> Unit) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     val saved by viewModel.savedPosts.collectAsStateWithLifecycle()
     val certificates by viewModel.certificates.collectAsStateWithLifecycle()

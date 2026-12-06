@@ -21,8 +21,15 @@ data class ExamResultSummaryDto(
 @Serializable
 data class ProfilePatchRequestDto(
     val name: String? = null,
-    val bio: String? = null,
+    val username: String? = null,
+    val phone: String? = null,
     val country: String? = null,
+    val bio: String? = null,
     @SerialName("licence_id") val licenceId: Int? = null,
-    @SerialName("certificate_show_institution") val certificateShowInstitution: Boolean? = null
+    @SerialName("is_public") val isPublic: Boolean? = null,
+    @SerialName("show_licence") val showLicence: Boolean? = null,
+    @SerialName("show_institution") val showInstitution: Boolean? = null,
+    @SerialName("certificate_show_institution") val certificateShowInstitution: Boolean? = null,
+    @SerialName("preferred_locale") val preferredLocale: String? = null,
+    @SerialName("request_key") val requestKey: String? = null
 )

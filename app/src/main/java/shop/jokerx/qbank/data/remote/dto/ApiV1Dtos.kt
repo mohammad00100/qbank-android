@@ -236,7 +236,9 @@ data class ExamItemDto(
 
 @Serializable
 data class AttemptStartRequestDto(
-    @SerialName("request_key") val requestKey: String
+    @SerialName("request_key") val requestKey: String,
+    val mode: String? = null,
+    @SerialName("question_count") val questionCount: Int? = null
 )
 
 @Serializable

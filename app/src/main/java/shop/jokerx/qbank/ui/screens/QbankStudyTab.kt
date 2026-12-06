@@ -59,6 +59,7 @@ fun QbankStudyTab(
     val inProgressAttempts by viewModel.inProgressAttempts.collectAsStateWithLifecycle()
     LaunchedEffect(isSignedIn) { if (isSignedIn) viewModel.loadInProgressAttempts() }
     var subTab by remember { mutableIntStateOf(0) }
+    var pendingStartExam by remember { mutableStateOf<shop.jokerx.qbank.data.remote.dto.ExamItemDto?>(null) }
 
     LaunchedEffect(isSignedIn) {
         if (isSignedIn) viewModel.loadStudyHub()
@@ -97,6 +98,11 @@ fun QbankStudyTab(
         return
     }
 
+    ExamStartOptionsSheet(
+        exam = pendingStartExam,
+        onDismiss = { pendingStartExam = null },
+        onConfirmStart = { id, mode, count -> viewModel.startExam(id, mode, count) }
+    )
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         TabRow(
             selectedTabIndex = subTab,
@@ -175,7 +181,7 @@ fun QbankStudyTab(
                     items(dirMod.exams, key = { "ex_${it.id}" }) { exam ->
                         val enabled = !exam.locked && !dirMod.locked
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = enabled) { viewModel.startExam(exam.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = enabled) { pendingStartExam = exam }.padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
