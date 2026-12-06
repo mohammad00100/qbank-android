@@ -1,0 +1,27 @@
+workflows:
+  qbank-android-build:
+    name: Build Qbank Android APK & AAB
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      java: 17
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Set Android SDK location
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+      - name: Run Unit Tests
+        script: |
+          gradle testDebugUnitTest
+      - name: Build Debug APK, Release APK & Play Store AAB
+        script: |
+          gradle assembleDebug assembleRelease bundleRelease
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+      - app/build/outputs/apk/release/*.apk
+      - app/build/outputs/bundle/release/*.aab
