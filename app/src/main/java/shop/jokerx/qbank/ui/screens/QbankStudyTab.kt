@@ -111,19 +111,14 @@ fun QbankStudyTab(
         onConfirmStart = { id, mode, count -> viewModel.startExam(id, mode, count) }
     )
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(stringResource(R.string.nav_qbank), style = MaterialTheme.typography.headlineSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FbCircleIconButton(icon = Icons.AutoMirrored.Filled.List, contentDescription = "Modules", onClick = onOpenModules)
-                    if (isSignedIn) {
-                        FbCircleIconButton(icon = Icons.Filled.Star, contentDescription = "Progress", onClick = onOpenProgress)
-                    }
-                }
+                FbCircleIconButton(icon = Icons.AutoMirrored.Filled.List, contentDescription = "Modules Directory", onClick = onOpenModules)
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),

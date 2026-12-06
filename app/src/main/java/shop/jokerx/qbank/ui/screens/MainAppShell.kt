@@ -1,8 +1,7 @@
 package shop.jokerx.qbank.ui.screens
-import shop.jokerx.qbank.ui.theme.EmeraldPass
 import shop.jokerx.qbank.ui.theme.UnlimitedAmber
 import shop.jokerx.qbank.ui.theme.EmeraldPass
-import shop.jokerx.qbank.ui.theme.UnlimitedAmber
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import shop.jokerx.qbank.ui.components.FbSettingsRow
 import shop.jokerx.qbank.ui.components.FbPillTab
 import shop.jokerx.qbank.ui.components.FbMenuShortcutTile
@@ -88,7 +87,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
     var showEditProfile by remember { mutableStateOf(false) }
     var showProgressSheet by remember { mutableStateOf(false) }
     var showCertificateSheet by remember { mutableStateOf(false) }
-    var showArticlesSheet by remember { mutableStateOf(false) }
+    var showSearchOverlay by remember { mutableStateOf(false) }
     var showPaywallSheet by remember { mutableStateOf(false) }
     var showModulesSheet by remember { mutableStateOf(false) }
     val activeArticle by viewModel.activeArticle.collectAsStateWithLifecycle()
@@ -104,6 +103,8 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val commentsState by viewModel.commentsState.collectAsStateWithLifecycle()
+    val notificationsList by viewModel.notifications.collectAsStateWithLifecycle()
+    val unreadNotifCount = remember(notificationsList) { notificationsList.count { !it.read } }
     val commentLikedIds by viewModel.commentLikedIds.collectAsStateWithLifecycle()
     val followSheet by viewModel.followSheet.collectAsStateWithLifecycle()
     val activeResultReview by viewModel.activeResultReview.collectAsStateWithLifecycle()
@@ -130,8 +131,8 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         }
     }
     // Predictive Back Gesture: return to Home tab smoothly before leaving app
-    BackHandler(enabled = activeTab != BottomTab.HOME) {
-        activeTab = BottomTab.HOME
+    BackHandler(enabled = showSearchOverlay || activeTab != BottomTab.HOME) {
+        if (showSearchOverlay) showSearchOverlay = false else activeTab = BottomTab.HOME
     }
     LaunchedEffect(Unit) {
         viewModel.loadPlatformConfig()
@@ -155,50 +156,47 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            Column {
-                TopAppBar(
-                    scrollBehavior = scrollBehavior,
-                    title = {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    actions = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 12.dp)
-                        ) {
-                            FbCircleIconButton(
-                                icon = Icons.Filled.Add,
-                                contentDescription = "Create post",
-                                onClick = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true }
+            if (activeTab == BottomTab.HOME && !showSearchOverlay) {
+                Column {
+                    TopAppBar(
+                        scrollBehavior = scrollBehavior,
+                        title = {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.primary
                             )
-                            FbCircleIconButton(
-                                icon = Icons.Outlined.Search,
-                                contentDescription = stringResource(R.string.nav_search),
-                                onClick = { activeTab = BottomTab.SEARCH }
-                            )
-                            FbCircleIconButton(
-                                icon = Icons.AutoMirrored.Filled.List,
-                                contentDescription = stringResource(R.string.articles_short),
-                                onClick = { viewModel.loadArticlesArchive(true); showArticlesSheet = true }
-                            )
-                            if (!session.isSignedIn) {
-                                TextButton(onClick = { showLoginDialog = true }) {
-                                    Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
+                        },
+                        actions = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(end = 12.dp)
+                            ) {
+                                FbCircleIconButton(
+                                    icon = Icons.Filled.Add,
+                                    contentDescription = "Create post",
+                                    onClick = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true }
+                                )
+                                FbCircleIconButton(
+                                    icon = Icons.Outlined.Search,
+                                    contentDescription = stringResource(R.string.nav_search),
+                                    onClick = { showSearchOverlay = true }
+                                )
+                                if (!session.isSignedIn) {
+                                    TextButton(onClick = { showLoginDialog = true }) {
+                                        Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surface
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surface
+                        )
                     )
-                )
-                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                }
             }
         },
         bottomBar = {
@@ -215,35 +213,45 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.HOME,
-                        onClick = { activeTab = BottomTab.HOME },
+                        onClick = { showSearchOverlay = false; activeTab = BottomTab.HOME },
                         icon = { Icon(if (activeTab == BottomTab.HOME) Icons.Filled.Home else Icons.Outlined.Home, null) },
                         label = { Text(stringResource(R.string.nav_home), maxLines = 1) }
                     )
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.SEARCH,
-                        onClick = { activeTab = BottomTab.SEARCH },
-                        icon = { Icon(if (activeTab == BottomTab.SEARCH) Icons.Filled.Search else Icons.Outlined.Search, null) },
-                        label = { Text(stringResource(R.string.nav_search), maxLines = 1) }
+                        onClick = { showSearchOverlay = false; activeTab = BottomTab.SEARCH; viewModel.loadArticlesArchive(true) },
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
+                        label = { Text(stringResource(R.string.articles_short), maxLines = 1) }
                     )
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.QBANK,
-                        onClick = { activeTab = BottomTab.QBANK },
+                        onClick = { showSearchOverlay = false; activeTab = BottomTab.QBANK },
                         icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
                         label = { Text(stringResource(R.string.nav_qbank), maxLines = 1) }
                     )
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.ALERTS,
-                        onClick = { activeTab = BottomTab.ALERTS; viewModel.refreshNotifications() },
-                        icon = { Icon(if (activeTab == BottomTab.ALERTS) Icons.Filled.Notifications else Icons.Outlined.Notifications, null) },
+                        onClick = { showSearchOverlay = false; activeTab = BottomTab.ALERTS; viewModel.refreshNotifications() },
+                        icon = {
+                            BadgedBox(
+                                badge = {
+                                    if (unreadNotifCount > 0) {
+                                        Badge { Text(if (unreadNotifCount > 9) "9+" else "$unreadNotifCount") }
+                                    }
+                                }
+                            ) {
+                                Icon(if (activeTab == BottomTab.ALERTS) Icons.Filled.Notifications else Icons.Outlined.Notifications, null)
+                            }
+                        },
                         label = { Text(stringResource(R.string.nav_notifications), maxLines = 1) }
                     )
                     NavigationBarItem(
                         colors = navItemColors,
                         selected = activeTab == BottomTab.PROFILE,
-                        onClick = { activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() },
+                        onClick = { showSearchOverlay = false; activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() },
                         icon = { Icon(if (activeTab == BottomTab.PROFILE) Icons.Filled.Person else Icons.Outlined.Person, null) },
                         label = { Text(stringResource(R.string.nav_profile), maxLines = 1) }
                     )
@@ -254,11 +262,11 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         Row(Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)) {
             if (isTablet) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    NavigationRailItem(selected = activeTab == BottomTab.HOME, onClick = { activeTab = BottomTab.HOME }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
+                    NavigationRailItem(selected = activeTab == BottomTab.HOME, onClick = { showSearchOverlay = false; activeTab = BottomTab.HOME }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
                     NavigationRailItem(selected = activeTab == BottomTab.SEARCH, onClick = { activeTab = BottomTab.SEARCH }, icon = { Icon(Icons.Filled.Search, null) }, label = { Text(stringResource(R.string.nav_search)) })
-                    NavigationRailItem(selected = activeTab == BottomTab.QBANK, onClick = { activeTab = BottomTab.QBANK }, icon = { Icon(Icons.AutoMirrored.Filled.List, null) }, label = { Text(stringResource(R.string.nav_qbank)) })
+                    NavigationRailItem(selected = activeTab == BottomTab.QBANK, onClick = { showSearchOverlay = false; activeTab = BottomTab.QBANK }, icon = { Icon(Icons.AutoMirrored.Filled.List, null) }, label = { Text(stringResource(R.string.nav_qbank)) })
                     NavigationRailItem(selected = activeTab == BottomTab.ALERTS, onClick = { activeTab = BottomTab.ALERTS; viewModel.refreshNotifications() }, icon = { Icon(Icons.Filled.Notifications, null) }, label = { Text(stringResource(R.string.nav_notifications)) })
-                    NavigationRailItem(selected = activeTab == BottomTab.PROFILE, onClick = { activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text(stringResource(R.string.nav_profile)) })
+                    NavigationRailItem(selected = activeTab == BottomTab.PROFILE, onClick = { showSearchOverlay = false; activeTab = BottomTab.PROFILE; viewModel.loadProfileExtras() }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text(stringResource(R.string.nav_profile)) })
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -316,18 +324,31 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
                     Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            when (activeTab) {
-                BottomTab.HOME -> HomeFeedTab(
-                    viewModel = viewModel,
-                    onOpenComposer = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true },
-                    onEditPost = { editingPost = it },
-                    onOpenLightbox = { lightboxImageUrl = it },
-                    onShare = sharePost
-                )
-                BottomTab.SEARCH -> DiscoverTab(viewModel = viewModel, onShare = sharePost)
-                BottomTab.QBANK -> QbankStudyTab(viewModel = viewModel, isSignedIn = session.isSignedIn, onSignInClick = { showLoginDialog = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onOpenModules = { viewModel.loadModulesDirectory(); showModulesSheet = true })
-                BottomTab.ALERTS -> NotificationsTab(viewModel = viewModel)
-                BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onOpenUpgrade = { viewModel.loadV6AccountExtras(); showPaywallSheet = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onEditPost = { editingPost = it }, onOpenLightbox = { lightboxImageUrl = it }, onShare = sharePost)
+            if (showSearchOverlay) {
+                DiscoverTab(viewModel = viewModel, onClose = { showSearchOverlay = false }, onShare = sharePost)
+            } else {
+                when (activeTab) {
+                    BottomTab.HOME -> HomeFeedTab(
+                        viewModel = viewModel,
+                        onOpenComposer = { if (session.isSignedIn) showComposerDialog = true else showLoginDialog = true },
+                        onEditPost = { editingPost = it },
+                        onOpenLightbox = { lightboxImageUrl = it },
+                        onShare = sharePost
+                    )
+                    BottomTab.SEARCH -> ArticlesTab(
+                        articles = articlesArchive,
+                        hasMore = !articlesNextCursor.isNullOrBlank(),
+                        onLoadMore = { viewModel.loadArticlesArchive(reset = false) },
+                        onOpenArticle = { art ->
+                            val slug = art.publicUrl.substringAfterLast("/").ifBlank { art.id }
+                            viewModel.openArticle(slug)
+                        },
+                        onOpenSearch = { showSearchOverlay = true }
+                    )
+                    BottomTab.QBANK -> QbankStudyTab(viewModel = viewModel, isSignedIn = session.isSignedIn, onSignInClick = { showLoginDialog = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onOpenModules = { viewModel.loadModulesDirectory(); showModulesSheet = true })
+                    BottomTab.ALERTS -> NotificationsTab(viewModel = viewModel)
+                    BottomTab.PROFILE -> ProfileTab(viewModel = viewModel, onSignInClick = { showLoginDialog = true }, onOpenCompliance = { viewModel.loadV6AccountExtras(); showComplianceSheet = true }, onEditProfile = { showEditProfile = true }, onOpenCertificateVerify = { showCertificateSheet = true }, onOpenUpgrade = { viewModel.loadV6AccountExtras(); showPaywallSheet = true }, onOpenProgress = { viewModel.loadLearningProgress(); showProgressSheet = true }, onEditPost = { editingPost = it }, onOpenLightbox = { lightboxImageUrl = it }, onShare = sharePost)
+                }
             }
             }
         }
@@ -393,17 +414,7 @@ fun MainAppShell(initialDeepLink: String? = null, initialShortcut: String? = nul
         onVerifyCode = viewModel::verifyCertificateDetailCode
     )
 
-    ArticlesArchiveSheet(
-        isOpen = showArticlesSheet,
-        articles = articlesArchive,
-        hasMore = !articlesNextCursor.isNullOrBlank(),
-        onDismiss = { showArticlesSheet = false },
-        onLoadMore = { viewModel.loadArticlesArchive(reset = false) },
-        onOpenArticle = { art ->
-            val slug = art.publicUrl.substringAfterLast("/").ifBlank { art.id }
-            viewModel.openArticle(slug)
-        }
-    )
+
 
     PaywallUpgradeSheet(
         isOpen = showPaywallSheet,
@@ -587,24 +598,40 @@ private fun HomeFeedTab(viewModel: MainViewModel, onOpenComposer: () -> Unit, on
 }
 
 @Composable
-private fun DiscoverTab(viewModel: MainViewModel, onShare: (PostEntity) -> Unit) {
+private fun DiscoverTab(viewModel: MainViewModel, onClose: () -> Unit, onShare: (PostEntity) -> Unit) {
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val data by viewModel.searchData.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::onSearchQueryChanged,
                 placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = {
+                    if (query.isNotBlank()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }) { Icon(Icons.Filled.Close, "Clear") }
+                    }
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
         }
         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
         LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+            if (query.isNotBlank() && data.posts.items.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Text("No results found for "$query"", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             items(data.posts.items, key = { it.id }) { dto ->
                 val entity = dto.toEntity(0)
                 PostCard(
@@ -623,12 +650,74 @@ private fun DiscoverTab(viewModel: MainViewModel, onShare: (PostEntity) -> Unit)
 }
 
 @Composable
+private fun ArticlesTab(
+    articles: List<shop.jokerx.qbank.data.remote.dto.PostDto>,
+    hasMore: Boolean,
+    onLoadMore: () -> Unit,
+    onOpenArticle: (shop.jokerx.qbank.data.remote.dto.PostDto) -> Unit,
+    onOpenSearch: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(stringResource(R.string.articles_archive_title), style = MaterialTheme.typography.headlineSmall)
+            FbCircleIconButton(icon = Icons.Outlined.Search, contentDescription = "Search", onClick = onOpenSearch)
+        }
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+            if (articles.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.empty_articles), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            items(articles, key = { it.id }) { art ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .clickable { onOpenArticle(art) }
+                ) {
+                    if (!art.imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = art.imageUrl,
+                            contentDescription = art.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(180.dp)
+                        )
+                    }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(art.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        Spacer(Modifier.height(4.dp))
+                        Text(art.bodyPreview.ifBlank { art.body.orEmpty() }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                        Spacer(Modifier.height(6.dp))
+                        Text("${art.author.name} · ${art.createdAt.take(10)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                HorizontalDivider(thickness = 8.dp, color = MaterialTheme.colorScheme.background)
+            }
+            if (hasMore) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        TextButton(onClick = onLoadMore) { Text(stringResource(R.string.load_more)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun NotificationsTab(viewModel: MainViewModel) {
     val items by viewModel.notifications.collectAsStateWithLifecycle()
     val unread = items.filter { !it.read }
     val earlier = items.filter { it.read }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -735,7 +824,7 @@ private fun ProfileTab(
     val readingFontScale by ThemePrefs.fontScale.collectAsStateWithLifecycle()
     val currentLanguage by ThemePrefs.language.collectAsStateWithLifecycle()
     var cacheSizeLabel by remember { mutableStateOf(LocalCacheHelper.getCacheSizeMb(ctx)) }
-    var reminderOn by remember { mutableStateOf(false) }
+    var reminderOn by remember { mutableStateOf(StudyReminderWorker.isEnabled(ctx)) }
     var bioLockOn by remember { mutableStateOf(BiometricLockHelper.isBiometricLockEnabled(ctx)) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showSavedSection by remember { mutableStateOf(false) }
@@ -869,35 +958,17 @@ private fun ProfileTab(
                         FbMenuShortcutTile(
                             icon = Icons.Filled.CheckCircle,
                             iconTint = EmeraldPass,
-                            title = stringResource(R.string.learning_progress_title),
-                            subtitle = "Modules & Chapters",
-                            onClick = onOpenProgress,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FbMenuShortcutTile(
-                            icon = Icons.Filled.Lock,
-                            iconTint = QbankCobalt,
                             title = "Certificates",
                             subtitle = "${certificates.size} earned · Verify",
                             onClick = onOpenCertificateVerify,
                             modifier = Modifier.weight(1f)
                         )
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FbMenuShortcutTile(
-                            icon = Icons.Filled.Settings,
+                            icon = Icons.Filled.Lock,
                             iconTint = MaterialTheme.colorScheme.primary,
                             title = "Security & Billing",
-                            subtitle = "2FA · Crypto · Portal",
+                            subtitle = "2FA · Portal · Privacy",
                             onClick = onOpenCompliance,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FbMenuShortcutTile(
-                            icon = Icons.Filled.Edit,
-                            iconTint = EmeraldPass,
-                            title = "Change Photo",
-                            subtitle = "Update avatar",
-                            onClick = { avatarPicker.launch("image/*") },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -1003,10 +1074,7 @@ private fun ProfileTab(
                         icon = Icons.Filled.Settings,
                         title = stringResource(R.string.storage_cache_title),
                         subtitle = cacheSizeLabel,
-                        onClick = {
-                            LocalCacheHelper.clearCache(ctx)
-                            cacheSizeLabel = LocalCacheHelper.getCacheSizeMb(ctx)
-                        },
+                        onClick = {},
                         trailing = {
                             TextButton(onClick = {
                                 LocalCacheHelper.clearCache(ctx)

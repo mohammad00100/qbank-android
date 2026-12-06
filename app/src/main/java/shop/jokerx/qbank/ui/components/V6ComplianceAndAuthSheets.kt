@@ -151,15 +151,7 @@ fun AccountComplianceSheet(
                                 color = QbankCobalt
                             )
                         }
-                        plans.take(3).forEach { p ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${p.name} ${p.priceDisplay ?: ""}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TextButton(onClick = { onUpgradePlan(p.id) }) { Text("Card") }
-                                    TextButton(onClick = { onUpgradeCrypto(p.id) }) { Text("Crypto") }
-                                }
-                            }
-                        }
+                        Text("Manage your active subscription or open your Billing Portal below.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = onOpenBillingPortal, shape = RoundedCornerShape(999.dp)) { Text("Billing Portal") }

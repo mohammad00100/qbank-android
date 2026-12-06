@@ -44,8 +44,14 @@ class StudyReminderWorker(
 
     companion object {
         private const val WORK_NAME = "qbank_daily_local_reminder"
+        private const val PREF = "qbank_reminder_prefs"
+        private const val KEY_ON = "daily_study_reminder_on"
+
+        fun isEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY_ON, false)
 
         fun setEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, enabled).apply()
             val wm = WorkManager.getInstance(context)
             if (enabled) {
                 val req = PeriodicWorkRequestBuilder<StudyReminderWorker>(24, TimeUnit.HOURS)
