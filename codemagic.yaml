@@ -2,7 +2,6 @@ workflows:
   qbank-android-build:
     name: Build Qbank Android APK & AAB
     max_build_duration: 30
-    instance_type: linux_x2
     environment:
       java: 17
     triggering:
@@ -12,15 +11,18 @@ workflows:
         - pattern: main
           include: true
     scripts:
-      - name: Set Android SDK location
+      - name: Set Android SDK & Gradle
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Run Unit Tests
+          if ! command -v gradle >/dev/null 2>&1; then
+            curl -sL https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            echo 'export PATH="/tmp/gradle-8.10.2/bin:$PATH"' >> ~/.profile
+          fi
+      - name: Run Unit Tests & Build APK/AAB
         script: |
-          gradle testDebugUnitTest
-      - name: Build Debug APK, Release APK & Play Store AAB
-        script: |
-          gradle assembleDebug assembleRelease bundleRelease
+          export PATH="/tmp/gradle-8.10.2/bin:$PATH"
+          gradle testDebugUnitTest assembleDebug assembleRelease bundleRelease
     artifacts:
       - app/build/outputs/apk/debug/*.apk
       - app/build/outputs/apk/release/*.apk
